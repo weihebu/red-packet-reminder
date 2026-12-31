@@ -53,6 +53,11 @@ class ReminderRepository(context: Context) {
             ?.filter { it.isNotEmpty() }
             ?: ReminderSettings.DEFAULT_IGNORE_KEYWORDS
 
+        val proxyPrefix = prefs.getString(KEY_DOWNLOAD_PROXY, null)
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+            ?: ReminderSettings.DEFAULT_DOWNLOAD_PROXY
+
         return ReminderSettings(
             masterEnabled = prefs.getBoolean(KEY_MASTER_ENABLED, true),
             enabledPackages = enabledPackages,
@@ -64,7 +69,9 @@ class ReminderRepository(context: Context) {
             bannerEnabled = prefs.getBoolean(KEY_BANNER_ENABLED, true),
             quietHoursEnabled = prefs.getBoolean(KEY_QUIET_HOURS_ENABLED, false),
             quietStartHour = prefs.getInt(KEY_QUIET_START_HOUR, 23).coerceIn(0, 23),
-            quietEndHour = prefs.getInt(KEY_QUIET_END_HOUR, 7).coerceIn(0, 23)
+            quietEndHour = prefs.getInt(KEY_QUIET_END_HOUR, 7).coerceIn(0, 23),
+            dynamicColorEnabled = prefs.getBoolean(KEY_DYNAMIC_COLOR_ENABLED, false),
+            downloadProxyPrefix = proxyPrefix
         )
     }
 
@@ -81,6 +88,8 @@ class ReminderRepository(context: Context) {
             .putBoolean(KEY_QUIET_HOURS_ENABLED, settings.quietHoursEnabled)
             .putInt(KEY_QUIET_START_HOUR, settings.quietStartHour)
             .putInt(KEY_QUIET_END_HOUR, settings.quietEndHour)
+            .putBoolean(KEY_DYNAMIC_COLOR_ENABLED, settings.dynamicColorEnabled)
+            .putString(KEY_DOWNLOAD_PROXY, settings.downloadProxyPrefix)
             .apply()
     }
 
@@ -138,6 +147,8 @@ class ReminderRepository(context: Context) {
         private const val KEY_QUIET_HOURS_ENABLED = "quiet_hours_enabled"
         private const val KEY_QUIET_START_HOUR = "quiet_start_hour"
         private const val KEY_QUIET_END_HOUR = "quiet_end_hour"
+        private const val KEY_DYNAMIC_COLOR_ENABLED = "dynamic_color_enabled"
+        private const val KEY_DOWNLOAD_PROXY = "download_proxy_prefix"
         private const val KEY_HISTORY = "history"
         private const val KEYWORD_DELIMITER = "\n"
         private const val MAX_HISTORY_SIZE = 100

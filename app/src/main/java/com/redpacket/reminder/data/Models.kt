@@ -31,9 +31,19 @@ data class ReminderSettings(
     val bannerEnabled: Boolean = true,
     val quietHoursEnabled: Boolean = false,
     val quietStartHour: Int = 23,
-    val quietEndHour: Int = 7
+    val quietEndHour: Int = 7,
+    val dynamicColorEnabled: Boolean = false,
+    val downloadProxyPrefix: String = DEFAULT_DOWNLOAD_PROXY
 ) {
     companion object {
+        const val DEFAULT_DOWNLOAD_PROXY = "https://gh-proxy.com/"
+
+        val PRESET_DOWNLOAD_PROXIES = listOf(
+            "https://gh-proxy.com/",
+            "https://ghfast.top/",
+            "https://mirror.ghproxy.com/"
+        )
+
         val DEFAULT_TRIGGER_KEYWORDS = listOf(
             "[微信红包]",
             "[QQ红包]",

@@ -1,92 +1,116 @@
 package com.redpacket.reminder.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-object AppColors {
-    val CrimsonStart = Color(0xFFE11D48)
-    val CrimsonMid = Color(0xFFF43F5E)
-    val CoralEnd = Color(0xFFFF6B4A)
-    val GoldAccent = Color(0xFFF59E0B)
-    val EmeraldActive = Color(0xFF10B981)
-    val WeChatGreen = Color(0xFF07C160)
-    val QqBlue = Color(0xFF12B7F5)
-    val WeComBlue = Color(0xFF2B79FF)
-    val DingTalkBlue = Color(0xFF0089FF)
-    val AlipayBlue = Color(0xFF1677FF)
+/**
+ * Morandi Terracotta & Oat White palette paired with Material Design 3 tonal surfaces.
+ */
+object MorandiPalette {
+    val Terracotta = Color(0xFFA8544E)
+    val SageGreen = Color(0xFF647F70)
+    val WarmSand = Color(0xFF9E7B56)
+    val MistBlue = Color(0xFF6D8299)
+    val DustyPlum = Color(0xFF8C6D79)
 }
 
-private val LightColorScheme = lightColorScheme(
-    primary = Color(0xFFE11D48),
+private val MorandiLightColorScheme = lightColorScheme(
+    primary = Color(0xFFA8544E),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFFFE4E6),
-    onPrimaryContainer = Color(0xFF881337),
-    secondary = Color(0xFFD97706),
+    primaryContainer = Color(0xFFF3DDD9),
+    onPrimaryContainer = Color(0xFF471B18),
+    secondary = Color(0xFF647F70),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFFEF3C7),
-    onSecondaryContainer = Color(0xFF78350F),
-    background = Color(0xFFF5F6FA),
-    onBackground = Color(0xFF111827),
-    surface = Color(0xFFFFFFFF),
-    onSurface = Color(0xFF111827),
-    surfaceVariant = Color(0xFFEEF0F6),
-    onSurfaceVariant = Color(0xFF6B7280),
-    outline = Color(0xFFD1D5DB),
-    outlineVariant = Color(0xFFE5E7EB)
+    secondaryContainer = Color(0xFFDCE6DF),
+    onSecondaryContainer = Color(0xFF1F3429),
+    tertiary = Color(0xFF9E7B56),
+    onTertiary = Color(0xFFFFFFFF),
+    tertiaryContainer = Color(0xFFF0E3D3),
+    onTertiaryContainer = Color(0xFF392713),
+    background = Color(0xFFF7F3EE),
+    onBackground = Color(0xFF231F1D),
+    surface = Color(0xFFF7F3EE),
+    onSurface = Color(0xFF231F1D),
+    surfaceVariant = Color(0xFFEBE4DC),
+    onSurfaceVariant = Color(0xFF635B56),
+    surfaceContainerLowest = Color(0xFFFDFAF7),
+    surfaceContainerLow = Color(0xFFF4EFE8),
+    surfaceContainer = Color(0xFFEEE8E0),
+    surfaceContainerHigh = Color(0xFFE7E0D7),
+    surfaceContainerHighest = Color(0xFFE0D8CE),
+    outline = Color(0xFF9B918A),
+    outlineVariant = Color(0xFFDCD3C9),
+    error = Color(0xFFB3403B),
+    onError = Color(0xFFFFFFFF),
+    errorContainer = Color(0xFFF9DEDC),
+    onErrorContainer = Color(0xFF410E0B)
 )
 
-private val DarkColorScheme = darkColorScheme(
-    primary = Color(0xFFFB7185),
-    onPrimary = Color(0xFF4C0519),
-    primaryContainer = Color(0xFF881337),
-    onPrimaryContainer = Color(0xFFFFE4E6),
-    secondary = Color(0xFFFBBF24),
-    onSecondary = Color(0xFF451A03),
-    secondaryContainer = Color(0xFF78350F),
-    onSecondaryContainer = Color(0xFFFEF3C7),
-    background = Color(0xFF0B0D12),
-    onBackground = Color(0xFFF9FAFB),
-    surface = Color(0xFF151821),
-    onSurface = Color(0xFFF9FAFB),
-    surfaceVariant = Color(0xFF1F2430),
-    onSurfaceVariant = Color(0xFF9CA3AF),
-    outline = Color(0xFF374151),
-    outlineVariant = Color(0xFF262B38)
+private val MorandiDarkColorScheme = darkColorScheme(
+    primary = Color(0xFFE2A39D),
+    onPrimary = Color(0xFF4B1D1A),
+    primaryContainer = Color(0xFF6B2E2A),
+    onPrimaryContainer = Color(0xFFFCE4E1),
+    secondary = Color(0xFFA6C2B0),
+    onSecondary = Color(0xFF1D3528),
+    secondaryContainer = Color(0xFF344D3E),
+    onSecondaryContainer = Color(0xFFDCE6DF),
+    tertiary = Color(0xFFD9BA96),
+    onTertiary = Color(0xFF3D2812),
+    tertiaryContainer = Color(0xFF563E24),
+    onTertiaryContainer = Color(0xFFF0E3D3),
+    background = Color(0xFF171413),
+    onBackground = Color(0xFFECE4DC),
+    surface = Color(0xFF171413),
+    onSurface = Color(0xFFECE4DC),
+    surfaceVariant = Color(0xFF2D2724),
+    onSurfaceVariant = Color(0xFFB5AAA2),
+    surfaceContainerLowest = Color(0xFF120F0E),
+    surfaceContainerLow = Color(0xFF1F1B19),
+    surfaceContainer = Color(0xFF24201E),
+    surfaceContainerHigh = Color(0xFF2E2926),
+    surfaceContainerHighest = Color(0xFF393330),
+    outline = Color(0xFF8C817A),
+    outlineVariant = Color(0xFF433B37)
 )
 
 private val AppTypography = Typography(
     headlineLarge = TextStyle(
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 30.sp,
         lineHeight = 36.sp,
-        letterSpacing = (-0.5).sp
+        letterSpacing = (-0.4).sp
     ),
     headlineMedium = TextStyle(
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
-        letterSpacing = (-0.3).sp
+        letterSpacing = (-0.2).sp
     ),
     titleLarge = TextStyle(
-        fontWeight = FontWeight.Bold,
+        fontWeight = FontWeight.SemiBold,
         fontSize = 20.sp,
         lineHeight = 26.sp
     ),
     titleMedium = TextStyle(
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 16.sp,
         lineHeight = 22.sp
     ),
     bodyLarge = TextStyle(
-        fontWeight = FontWeight.Medium,
+        fontWeight = FontWeight.Normal,
         fontSize = 15.sp,
         lineHeight = 22.sp
     ),
@@ -101,7 +125,7 @@ private val AppTypography = Typography(
         lineHeight = 17.sp
     ),
     labelMedium = TextStyle(
-        fontWeight = FontWeight.SemiBold,
+        fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
         lineHeight = 16.sp
     )
@@ -110,10 +134,20 @@ private val AppTypography = Typography(
 @Composable
 fun RedPacketReminderTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
+    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
+    val context = LocalContext.current
+    val colorScheme = when {
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        darkTheme -> MorandiDarkColorScheme
+        else -> MorandiLightColorScheme
+    }
+
     MaterialTheme(
-        colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+        colorScheme = colorScheme,
         typography = AppTypography,
         content = content
     )

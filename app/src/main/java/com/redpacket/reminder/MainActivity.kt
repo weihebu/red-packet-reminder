@@ -11,11 +11,14 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -25,6 +28,10 @@ import com.redpacket.reminder.data.RedPacketRecord
 import com.redpacket.reminder.service.RedPacketNotificationListenerService
 import com.redpacket.reminder.ui.MainScreen
 import com.redpacket.reminder.ui.theme.RedPacketReminderTheme
+import com.redpacket.reminder.update.ReleaseInfo
+import com.redpacket.reminder.update.UpdateCheckResult
+import com.redpacket.reminder.update.UpdateChecker
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -40,23 +47,38 @@ class MainActivity : ComponentActivity() {
         enableEdgeToEdge()
 
         val app = application as RedPacketApp
+        val currentVersion = BuildConfig.VERSION_NAME
 
         setContent {
-            RedPacketReminderTheme {
-                val settings by app.repository.settings.collectAsState()
-                val history by app.repository.history.collectAsState()
+            val settings by app.repository.settings.collectAsState()
+            val history by app.repository.history.collectAsState()
+
+            RedPacketReminderTheme(dynamicColor = settings.dynamicColorEnabled) {
                 var listenerEnabled by remember {
                     mutableStateOf(RedPacketNotificationListenerService.isNotificationAccessEnabled(this))
                 }
                 var postNotificationsGranted by remember {
                     mutableStateOf(hasPostNotificationPermission())
                 }
+                var availableUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
+                var isCheckingUpdate by remember { mutableStateOf(false) }
+
+                val snackbarHostState = remember { SnackbarHostState() }
+                val coroutineScope = rememberCoroutineScope()
 
                 val refreshPermissions = {
                     listenerEnabled = RedPacketNotificationListenerService.isNotificationAccessEnabled(this)
                     postNotificationsGranted = hasPostNotificationPermission()
                 }
                 onPermissionRefresh = refreshPermissions
+
+                // Silent background check on launch to show red dot badge if a newer release exists
+                LaunchedEffect(Unit) {
+                    val result = UpdateChecker.checkLatestRelease(currentVersion)
+                    if (result is UpdateCheckResult.UpdateAvailable) {
+                        availableUpdate = result.release
+                    }
+                }
 
                 val lifecycleOwner = LocalLifecycleOwner.current
                 DisposableEffect(lifecycleOwner) {
@@ -72,10 +94,14 @@ class MainActivity : ComponentActivity() {
                 }
 
                 MainScreen(
+                    currentVersionName = currentVersion,
                     settings = settings,
                     history = history,
                     notificationListenerEnabled = listenerEnabled,
                     postNotificationsGranted = postNotificationsGranted,
+                    availableUpdate = availableUpdate,
+                    isCheckingUpdate = isCheckingUpdate,
+                    snackbarHostState = snackbarHostState,
                     onOpenAppInfo = {
                         startActivity(
                             Intent(
@@ -117,6 +143,36 @@ class MainActivity : ComponentActivity() {
                     },
                     onClearHistory = {
                         app.repository.clearHistory()
+                    },
+                    onCheckUpdate = {
+                        if (!isCheckingUpdate) {
+                            coroutineScope.launch {
+                                isCheckingUpdate = true
+                                when (val result = UpdateChecker.checkLatestRelease(currentVersion)) {
+                                    is UpdateCheckResult.UpdateAvailable -> {
+                                        availableUpdate = result.release
+                                        snackbarHostState.showSnackbar("发现新版本 ${result.release.tagName}，点击右上角或设置下载")
+                                    }
+                                    is UpdateCheckResult.UpToDate -> {
+                                        availableUpdate = null
+                                        snackbarHostState.showSnackbar("当前已是最新版本 v$currentVersion")
+                                    }
+                                    is UpdateCheckResult.Error -> {
+                                        snackbarHostState.showSnackbar("检查更新失败：${result.message}")
+                                    }
+                                }
+                                isCheckingUpdate = false
+                            }
+                        }
+                    },
+                    onOpenBrowserUrl = { url ->
+                        runCatching {
+                            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                        }.onFailure {
+                            coroutineScope.launch {
+                                snackbarHostState.showSnackbar("无法打开浏览器，请检查链接格式")
+                            }
+                        }
                     }
                 )
             }

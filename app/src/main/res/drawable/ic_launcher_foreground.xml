@@ -4,24 +4,30 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Red packet body -->
+    <!-- Soft shadow base -->
     <path
-        android:fillColor="#FFF5E1"
-        android:pathData="M30,24 h48 a6,6 0 0 1 6,6 v48 a6,6 0 0 1 -6,6 h-48 a6,6 0 0 1 -6,-6 v-48 a6,6 0 0 1 6,-6 z" />
-    <!-- Red packet inner fill -->
+        android:fillColor="#204A1C19"
+        android:pathData="M34,30 h40 a9,9 0 0 1 9,9 v36 a9,9 0 0 1 -9,9 h-40 a9,9 0 0 1 -9,-9 v-36 a9,9 0 0 1 9,-9 z" />
+    <!-- Morandi Terracotta Red Packet Body -->
     <path
-        android:fillColor="#E53935"
-        android:pathData="M33,27 h42 a4,4 0 0 1 4,4 v42 a4,4 0 0 1 -4,4 h-42 a4,4 0 0 1 -4,-4 v-42 a4,4 0 0 1 4,-4 z" />
-    <!-- Top flap curve -->
+        android:fillColor="#A8544E"
+        android:pathData="M34,27 h40 a9,9 0 0 1 9,9 v36 a9,9 0 0 1 -9,9 h-40 a9,9 0 0 1 -9,-9 v-36 a9,9 0 0 1 9,-9 z" />
+    <!-- Deeper Terracotta curved top flap -->
     <path
-        android:fillColor="#B71C1C"
-        android:pathData="M29,31 C29,29 31,27 33,27 L75,27 C77,27 79,29 79,31 L79,43 Q54,58 29,43 Z" />
-    <!-- Golden seal circle -->
+        android:fillColor="#8B423D"
+        android:pathData="M25,36 C25,31 29,27 34,27 L74,27 C79,27 83,31 83,36 L83,46 Q54,60 25,46 Z" />
+    <!-- Subtle oat-gold flap trim -->
     <path
-        android:fillColor="#FFD54F"
-        android:pathData="M54,42 A10,10 0 1,0 54,62 A10,10 0 1,0 54,42 Z" />
-    <!-- Inner golden accent -->
+        android:fillColor="#00000000"
+        android:strokeColor="#E2C7A4"
+        android:strokeWidth="1.5"
+        android:pathData="M25,46 Q54,60 83,46" />
+    <!-- Warm Sand Gold outer seal -->
     <path
-        android:fillColor="#FF8F00"
-        android:pathData="M54,46 A6,6 0 1,0 54,58 A6,6 0 1,0 54,46 Z" />
+        android:fillColor="#E2C7A4"
+        android:pathData="M54,44 A9.5,9.5 0 1,0 54,63 A9.5,9.5 0 1,0 54,44 Z" />
+    <!-- Inner terracotta radar dot -->
+    <path
+        android:fillColor="#A8544E"
+        android:pathData="M54,49.5 A4,4 0 1,0 54,57.5 A4,4 0 1,0 54,49.5 Z" />
 </vector>
