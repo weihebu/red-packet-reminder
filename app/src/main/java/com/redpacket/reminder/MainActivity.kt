@@ -228,14 +228,14 @@ class MainActivity : ComponentActivity() {
                     onClearHistory = {
                         app.repository.clearHistory()
                     },
-                    onCheckUpdate = {
+                    onCheckUpdate = { onReady ->
                         if (!isCheckingUpdate) {
                             coroutineScope.launch {
                                 isCheckingUpdate = true
                                 when (val result = UpdateChecker.checkLatestRelease(currentVersion)) {
                                     is UpdateCheckResult.UpdateAvailable -> {
                                         availableUpdate = result.release
-                                        snackbarHostState.showSnackbar("发现新版本 ${result.release.tagName}，点击「去更新」下载")
+                                        onReady(result.release)
                                     }
                                     is UpdateCheckResult.UpToDate -> {
                                         availableUpdate = null

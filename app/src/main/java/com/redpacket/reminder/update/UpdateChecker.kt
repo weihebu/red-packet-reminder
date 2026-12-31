@@ -34,9 +34,12 @@ object UpdateChecker {
             runCatching {
                 val connection = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
+                    useCaches = false
                     connectTimeout = 8_000
                     readTimeout = 8_000
                     setRequestProperty("Accept", "application/vnd.github+json")
+                    setRequestProperty("Cache-Control", "no-cache")
+                    setRequestProperty("Pragma", "no-cache")
                     setRequestProperty("User-Agent", "RedPacketReminder-Android/$currentVersionName")
                 }
 

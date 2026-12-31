@@ -98,8 +98,7 @@ data class ReminderSettings(
 
         val PRESET_DOWNLOAD_PROXIES = listOf(
             "https://gh-proxy.com/",
-            "https://ghfast.top/",
-            "https://mirror.ghproxy.com/"
+            "https://ghfast.top/"
         )
 
         val DEFAULT_TRIGGER_KEYWORDS = listOf(

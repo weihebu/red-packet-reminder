@@ -130,11 +130,11 @@ fun MainScreen(
     onPreviewSound: (AlertSoundPreset) -> Unit,
     onTestAlert: () -> Unit,
     onClearHistory: () -> Unit,
-    onCheckUpdate: () -> Unit,
+    onCheckUpdate: ((ReleaseInfo) -> Unit) -> Unit,
     onOpenBrowserUrl: (String) -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
-    var showUpdateDialog by remember { mutableStateOf(false) }
+    var dialogRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
     val glass = LocalGlassPalette.current
 
     Box(
@@ -214,8 +214,11 @@ fun MainScreen(
                         onRequestOverlayPermission = onRequestOverlayPermission,
                         onUpdateSettings = onUpdateSettings,
                         onPreviewSound = onPreviewSound,
-                        onCheckUpdate = onCheckUpdate,
-                        onOpenUpdateDialog = { showUpdateDialog = true }
+                        onCheckUpdate = {
+                            onCheckUpdate { latest ->
+                                dialogRelease = latest
+                            }
+                        }
                     )
                 }
             }
@@ -235,27 +238,27 @@ fun MainScreen(
         )
     }
 
-    if (showUpdateDialog && availableUpdate != null) {
+    val activeRelease = dialogRelease
+    if (activeRelease != null) {
         UpdateDownloadDialog(
-            currentVersionName = currentVersionName,
-            release = availableUpdate,
+            release = activeRelease,
             proxyPrefix = settings.downloadProxyPrefix,
             onProxyPrefixChange = { prefix ->
                 onUpdateSettings { it.copy(downloadProxyPrefix = prefix) }
             },
             onDownloadDirect = {
-                showUpdateDialog = false
-                onOpenBrowserUrl(availableUpdate.apkDownloadUrl)
+                dialogRelease = null
+                onOpenBrowserUrl(activeRelease.apkDownloadUrl)
             },
             onDownloadViaProxy = { prefix ->
-                showUpdateDialog = false
+                dialogRelease = null
                 val proxyUrl = UpdateChecker.buildProxyDownloadUrl(
-                    directUrl = availableUpdate.apkDownloadUrl,
+                    directUrl = activeRelease.apkDownloadUrl,
                     proxyPrefix = prefix
                 )
                 onOpenBrowserUrl(proxyUrl)
             },
-            onDismiss = { showUpdateDialog = false }
+            onDismiss = { dialogRelease = null }
         )
     }
 }
@@ -1113,8 +1116,7 @@ private fun SettingsTab(
     onRequestOverlayPermission: () -> Unit,
     onUpdateSettings: ((ReminderSettings) -> ReminderSettings) -> Unit,
     onPreviewSound: (AlertSoundPreset) -> Unit,
-    onCheckUpdate: () -> Unit,
-    onOpenUpdateDialog: () -> Unit
+    onCheckUpdate: () -> Unit
 ) {
     val glass = LocalGlassPalette.current
     var editingTriggerKeywords by remember { mutableStateOf(false) }
@@ -1273,7 +1275,7 @@ private fun SettingsTab(
                     modifier = Modifier
                         .fillMaxWidth()
                         .clickable(enabled = !isCheckingUpdate) {
-                            if (availableUpdate != null) onOpenUpdateDialog() else onCheckUpdate()
+                            onCheckUpdate()
                         }
                         .padding(vertical = 2.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -1336,7 +1338,7 @@ private fun SettingsTab(
                         )
                     } else if (availableUpdate != null) {
                         FilledTonalButton(
-                            onClick = onOpenUpdateDialog,
+                            onClick = onCheckUpdate,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp)
                         ) {
                             Text("去更新")
@@ -1617,10 +1619,8 @@ private fun SettingsTab(
     }
 }
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun UpdateDownloadDialog(
-    currentVersionName: String,
     release: ReleaseInfo,
     proxyPrefix: String,
     onProxyPrefixChange: (String) -> Unit,
@@ -1628,10 +1628,12 @@ private fun UpdateDownloadDialog(
     onDownloadViaProxy: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    var customProxy by remember(proxyPrefix) { mutableStateOf(proxyPrefix) }
-    val sizeText = remember(release.apkSizeBytes) {
-        UpdateChecker.formatFileSize(release.apkSizeBytes)
+    val presets = ReminderSettings.PRESET_DOWNLOAD_PROXIES
+    val initialSelected = remember(proxyPrefix) {
+        presets.firstOrNull { it.trimEnd('/') == proxyPrefix.trim().trimEnd('/') }
+            ?: ReminderSettings.DEFAULT_DOWNLOAD_PROXY
     }
+    var selectedProxy by remember(initialSelected) { mutableStateOf(initialSelected) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -1651,75 +1653,39 @@ private fun UpdateDownloadDialog(
         },
         text = {
             Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    text = buildString {
-                        append("当前 v$currentVersionName → 最新 ${release.tagName}")
-                        if (sizeText.isNotBlank()) append("（$sizeText）")
-                    },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                if (release.releaseNotes.isNotBlank()) {
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.fillMaxWidth()
-                    ) {
-                        Text(
-                            text = release.releaseNotes.take(400),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.padding(12.dp)
-                        )
-                    }
-                }
-
-                Text(
-                    text = "选择代理加速节点（可自定义）：",
+                    text = "选择加速代理节点：",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    ReminderSettings.PRESET_DOWNLOAD_PROXIES.forEach { preset ->
+                    presets.forEach { preset ->
                         val label = preset.removePrefix("https://").removeSuffix("/")
                         FilterChip(
-                            selected = customProxy.trim().trimEnd('/') == preset.trimEnd('/'),
+                            selected = selectedProxy == preset,
                             onClick = {
-                                customProxy = preset
+                                selectedProxy = preset
                                 onProxyPrefixChange(preset)
                             },
-                            label = { Text(label, style = MaterialTheme.typography.labelMedium) }
+                            label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
-
-                OutlinedTextField(
-                    value = customProxy,
-                    onValueChange = {
-                        customProxy = it
-                        onProxyPrefixChange(it)
-                    },
-                    label = { Text("代理前缀 URL") },
-                    singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
 
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Button(
-                        onClick = { onDownloadViaProxy(customProxy) },
+                        onClick = { onDownloadViaProxy(selectedProxy) },
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(14.dp)
                     ) {
