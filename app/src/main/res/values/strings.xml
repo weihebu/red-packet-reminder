@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">红包雷达</string>
+    <string name="service_label">红包雷达通知监听</string>
+    <string name="channel_red_packet_name">红包强提醒</string>
+    <string name="channel_red_packet_desc">检测到微信、QQ等应用红包消息时发出高优先级提醒</string>
+</resources>
