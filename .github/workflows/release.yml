@@ -1,5 +1,7 @@
 name: Signed Release APK
 
+run-name: "Release ${{ inputs.tag_name || github.ref_name }} · ${{ inputs.summary || github.event.head_commit.message || 'Signed APK' }}"
+
 on:
   push:
     tags:
@@ -7,13 +9,17 @@ on:
   workflow_dispatch:
     inputs:
       tag_name:
-        description: 'Release tag name (e.g. v1.5.0)'
+        description: 'Release tag name (e.g. v1.5.1)'
         required: true
-        default: 'v1.5.0'
+        default: 'v1.5.1'
       version_code:
         description: 'Android versionCode (integer)'
         required: false
-        default: '8'
+        default: '9'
+      summary:
+        description: 'Short update summary shown in Actions run title'
+        required: false
+        default: ''
 
 permissions:
   contents: write
