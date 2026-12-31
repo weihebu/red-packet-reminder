@@ -31,6 +31,7 @@ class ReminderAlertManager(context: Context) {
     private val appContext = context.applicationContext
     private val handler = Handler(Looper.getMainLooper())
     private val notificationIdCounter = AtomicInteger(1000)
+    private val floatingCapsuleManager = FloatingCapsuleManager(appContext)
 
     @Volatile
     private var ttsReady = false
@@ -90,6 +91,52 @@ class ReminderAlertManager(context: Context) {
         }
         if (settings.bannerEnabled) {
             postHighPriorityNotification(appName, title, content, contentIntent)
+        }
+        handleDirectJump(appName, title, content, settings, contentIntent)
+    }
+
+    private fun handleDirectJump(
+        appName: String,
+        title: String,
+        content: String,
+        settings: ReminderSettings,
+        contentIntent: PendingIntent?
+    ) {
+        when (settings.directJumpMode) {
+            com.redpacket.reminder.data.DirectJumpMode.NOTIFY_ONLY -> Unit
+            com.redpacket.reminder.data.DirectJumpMode.FLOATING_CAPSULE -> {
+                floatingCapsuleManager.show(
+                    appName = appName,
+                    title = title,
+                    content = content,
+                    contentIntent = contentIntent
+                )
+            }
+            com.redpacket.reminder.data.DirectJumpMode.AUTO_JUMP -> {
+                val powerManager = appContext.getSystemService(android.os.PowerManager::class.java)
+                val keyguardManager = appContext.getSystemService(android.app.KeyguardManager::class.java)
+                val isScreenUnlocked = (powerManager?.isInteractive == true) &&
+                    (keyguardManager?.isKeyguardLocked != true)
+
+                if (contentIntent != null && isScreenUnlocked) {
+                    val jumped = FloatingCapsuleManager.sendPendingIntentSafely(contentIntent)
+                    if (!jumped) {
+                        floatingCapsuleManager.show(
+                            appName = appName,
+                            title = title,
+                            content = content,
+                            contentIntent = contentIntent
+                        )
+                    }
+                } else if (contentIntent != null) {
+                    floatingCapsuleManager.show(
+                        appName = appName,
+                        title = title,
+                        content = content,
+                        contentIntent = contentIntent
+                    )
+                }
+            }
         }
     }
 

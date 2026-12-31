@@ -61,6 +61,12 @@ class ReminderRepository(context: Context) {
         val alertSoundId = prefs.getString(KEY_ALERT_SOUND_ID, null)
             ?: AlertSoundPreset.COIN_CHIME.id
 
+        val themeModeId = prefs.getString(KEY_THEME_MODE_ID, null)
+            ?: AppThemeMode.SYSTEM.id
+
+        val directJumpModeId = prefs.getString(KEY_DIRECT_JUMP_MODE_ID, null)
+            ?: DirectJumpMode.AUTO_JUMP.id
+
         return ReminderSettings(
             masterEnabled = prefs.getBoolean(KEY_MASTER_ENABLED, true),
             enabledPackages = enabledPackages,
@@ -74,6 +80,8 @@ class ReminderRepository(context: Context) {
             quietHoursEnabled = prefs.getBoolean(KEY_QUIET_HOURS_ENABLED, false),
             quietStartHour = prefs.getInt(KEY_QUIET_START_HOUR, 23).coerceIn(0, 23),
             quietEndHour = prefs.getInt(KEY_QUIET_END_HOUR, 7).coerceIn(0, 23),
+            themeModeId = themeModeId,
+            directJumpModeId = directJumpModeId,
             downloadProxyPrefix = proxyPrefix
         )
     }
@@ -92,6 +100,8 @@ class ReminderRepository(context: Context) {
             .putBoolean(KEY_QUIET_HOURS_ENABLED, settings.quietHoursEnabled)
             .putInt(KEY_QUIET_START_HOUR, settings.quietStartHour)
             .putInt(KEY_QUIET_END_HOUR, settings.quietEndHour)
+            .putString(KEY_THEME_MODE_ID, settings.themeModeId)
+            .putString(KEY_DIRECT_JUMP_MODE_ID, settings.directJumpModeId)
             .putString(KEY_DOWNLOAD_PROXY, settings.downloadProxyPrefix)
             .apply()
     }
@@ -151,6 +161,8 @@ class ReminderRepository(context: Context) {
         private const val KEY_QUIET_HOURS_ENABLED = "quiet_hours_enabled"
         private const val KEY_QUIET_START_HOUR = "quiet_start_hour"
         private const val KEY_QUIET_END_HOUR = "quiet_end_hour"
+        private const val KEY_THEME_MODE_ID = "theme_mode_id"
+        private const val KEY_DIRECT_JUMP_MODE_ID = "direct_jump_mode_id"
         private const val KEY_DOWNLOAD_PROXY = "download_proxy_prefix"
         private const val KEY_HISTORY = "history"
         private const val KEYWORD_DELIMITER = "\n"

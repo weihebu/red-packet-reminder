@@ -4,14 +4,17 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -25,6 +28,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.redpacket.reminder.data.AppThemeMode
 import com.redpacket.reminder.data.RedPacketRecord
 import com.redpacket.reminder.service.RedPacketNotificationListenerService
 import com.redpacket.reminder.ui.MainScreen
@@ -56,7 +60,29 @@ class MainActivity : ComponentActivity() {
             val history by app.repository.history.collectAsState()
             val serviceConnected by RedPacketNotificationListenerService.isConnected.collectAsState()
 
-            RedPacketReminderTheme {
+            val systemDark = isSystemInDarkTheme()
+            val useDarkTheme = when (settings.themeMode) {
+                AppThemeMode.SYSTEM -> systemDark
+                AppThemeMode.LIGHT -> false
+                AppThemeMode.DARK -> true
+            }
+
+            LaunchedEffect(useDarkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = if (useDarkTheme) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (useDarkTheme) {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    }
+                )
+            }
+
+            RedPacketReminderTheme(darkTheme = useDarkTheme) {
                 var listenerEnabled by remember {
                     mutableStateOf(RedPacketNotificationListenerService.isNotificationAccessEnabled(this))
                 }
@@ -65,6 +91,9 @@ class MainActivity : ComponentActivity() {
                 }
                 var batteryOptimizationIgnored by remember {
                     mutableStateOf(isIgnoringBatteryOptimizations())
+                }
+                var overlayPermissionGranted by remember {
+                    mutableStateOf(Settings.canDrawOverlays(this))
                 }
                 var availableUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
                 var isCheckingUpdate by remember { mutableStateOf(false) }
@@ -76,6 +105,7 @@ class MainActivity : ComponentActivity() {
                     listenerEnabled = RedPacketNotificationListenerService.isNotificationAccessEnabled(this)
                     postNotificationsGranted = hasPostNotificationPermission()
                     batteryOptimizationIgnored = isIgnoringBatteryOptimizations()
+                    overlayPermissionGranted = Settings.canDrawOverlays(this)
                 }
                 onPermissionRefresh = refreshPermissions
 
@@ -107,6 +137,7 @@ class MainActivity : ComponentActivity() {
                     serviceConnected = serviceConnected,
                     postNotificationsGranted = postNotificationsGranted,
                     batteryOptimizationIgnored = batteryOptimizationIgnored,
+                    overlayPermissionGranted = overlayPermissionGranted,
                     availableUpdate = availableUpdate,
                     isCheckingUpdate = isCheckingUpdate,
                     snackbarHostState = snackbarHostState,
@@ -146,6 +177,25 @@ class MainActivity : ComponentActivity() {
                         }.onFailure {
                             runCatching {
                                 startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            }
+                        }
+                    },
+                    onRequestOverlayPermission = {
+                        runCatching {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                    Uri.parse("package:$packageName")
+                                )
+                            )
+                        }.onFailure {
+                            runCatching {
+                                startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", packageName, null)
+                                    )
+                                )
                             }
                         }
                     },

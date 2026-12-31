@@ -94,6 +94,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.redpacket.reminder.data.AlertSoundPreset
+import com.redpacket.reminder.data.AppThemeMode
+import com.redpacket.reminder.data.DirectJumpMode
 import com.redpacket.reminder.data.MonitoredApp
 import com.redpacket.reminder.data.RedPacketRecord
 import com.redpacket.reminder.data.ReminderSettings
@@ -114,6 +116,7 @@ fun MainScreen(
     serviceConnected: Boolean,
     postNotificationsGranted: Boolean,
     batteryOptimizationIgnored: Boolean,
+    overlayPermissionGranted: Boolean,
     availableUpdate: ReleaseInfo?,
     isCheckingUpdate: Boolean,
     snackbarHostState: SnackbarHostState,
@@ -122,6 +125,7 @@ fun MainScreen(
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
     onRequestIgnoreBatteryOptimizations: () -> Unit,
+    onRequestOverlayPermission: () -> Unit,
     onUpdateSettings: ((ReminderSettings) -> ReminderSettings) -> Unit,
     onPreviewSound: (AlertSoundPreset) -> Unit,
     onTestAlert: () -> Unit,
@@ -174,7 +178,7 @@ fun MainScreen(
         ) {
             GlassTopHeader(
                 title = if (selectedTab == 0) "红包雷达" else "设置",
-                subtitle = if (selectedTab == 0) "本地通知守护 · 零延迟强提醒" else "提示音 · 监听规则 · 版本更新"
+                subtitle = if (selectedTab == 0) "本地通知守护 · 零延迟强提醒" else "外观 · 直达模式 · 提示音 · 更新"
             )
 
             Box(modifier = Modifier.weight(1f)) {
@@ -186,11 +190,13 @@ fun MainScreen(
                         serviceConnected = serviceConnected,
                         postNotificationsGranted = postNotificationsGranted,
                         batteryOptimizationIgnored = batteryOptimizationIgnored,
+                        overlayPermissionGranted = overlayPermissionGranted,
                         onRefreshPermissions = onRefreshPermissions,
                         onOpenAppInfo = onOpenAppInfo,
                         onOpenNotificationAccess = onOpenNotificationAccess,
                         onRequestPostNotificationPermission = onRequestPostNotificationPermission,
                         onRequestIgnoreBatteryOptimizations = onRequestIgnoreBatteryOptimizations,
+                        onRequestOverlayPermission = onRequestOverlayPermission,
                         onToggleMaster = { enabled ->
                             onUpdateSettings { it.copy(masterEnabled = enabled) }
                         },
@@ -201,8 +207,11 @@ fun MainScreen(
                     SettingsTab(
                         currentVersionName = currentVersionName,
                         settings = settings,
+                        overlayPermissionGranted = overlayPermissionGranted,
                         availableUpdate = availableUpdate,
                         isCheckingUpdate = isCheckingUpdate,
+                        onOpenAppInfo = onOpenAppInfo,
+                        onRequestOverlayPermission = onRequestOverlayPermission,
                         onUpdateSettings = onUpdateSettings,
                         onPreviewSound = onPreviewSound,
                         onCheckUpdate = onCheckUpdate,
@@ -373,11 +382,13 @@ private fun HomeTab(
     serviceConnected: Boolean,
     postNotificationsGranted: Boolean,
     batteryOptimizationIgnored: Boolean,
+    overlayPermissionGranted: Boolean,
     onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
     onRequestIgnoreBatteryOptimizations: () -> Unit,
+    onRequestOverlayPermission: () -> Unit,
     onToggleMaster: (Boolean) -> Unit,
     onTestAlert: () -> Unit,
     onClearHistory: () -> Unit
@@ -415,11 +426,13 @@ private fun HomeTab(
                 serviceConnected = serviceConnected,
                 postNotificationsGranted = postNotificationsGranted,
                 batteryOptimizationIgnored = batteryOptimizationIgnored,
+                overlayPermissionGranted = overlayPermissionGranted,
                 onRefreshPermissions = onRefreshPermissions,
                 onOpenAppInfo = onOpenAppInfo,
                 onOpenNotificationAccess = onOpenNotificationAccess,
                 onRequestPostNotificationPermission = onRequestPostNotificationPermission,
-                onRequestIgnoreBatteryOptimizations = onRequestIgnoreBatteryOptimizations
+                onRequestIgnoreBatteryOptimizations = onRequestIgnoreBatteryOptimizations,
+                onRequestOverlayPermission = onRequestOverlayPermission
             )
         }
 
@@ -648,11 +661,13 @@ private fun PermissionGlassCard(
     serviceConnected: Boolean,
     postNotificationsGranted: Boolean,
     batteryOptimizationIgnored: Boolean,
+    overlayPermissionGranted: Boolean,
     onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
-    onRequestIgnoreBatteryOptimizations: () -> Unit
+    onRequestIgnoreBatteryOptimizations: () -> Unit,
+    onRequestOverlayPermission: () -> Unit
 ) {
     val glass = LocalGlassPalette.current
     val allCoreReady = notificationListenerEnabled && postNotificationsGranted
@@ -727,6 +742,14 @@ private fun PermissionGlassCard(
             granted = postNotificationsGranted,
             actionText = "去授权",
             onAction = onRequestPostNotificationPermission
+        )
+        GlassDivider()
+        PermissionStatusRow(
+            title = "悬浮窗 / 后台直达",
+            subtitle = if (overlayPermissionGranted) "已授权 · 支持悬浮胶囊与直达聊天" else "开启后支持悬浮胶囊与自动跳转聊天",
+            granted = overlayPermissionGranted,
+            actionText = "去开启",
+            onAction = onRequestOverlayPermission
         )
         GlassDivider()
         PermissionStatusRow(
@@ -1083,8 +1106,11 @@ private fun HistoryRow(record: RedPacketRecord) {
 private fun SettingsTab(
     currentVersionName: String,
     settings: ReminderSettings,
+    overlayPermissionGranted: Boolean,
     availableUpdate: ReleaseInfo?,
     isCheckingUpdate: Boolean,
+    onOpenAppInfo: () -> Unit,
+    onRequestOverlayPermission: () -> Unit,
     onUpdateSettings: ((ReminderSettings) -> ReminderSettings) -> Unit,
     onPreviewSound: (AlertSoundPreset) -> Unit,
     onCheckUpdate: () -> Unit,
@@ -1099,7 +1125,148 @@ private fun SettingsTab(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. Update section (ONLY place showing red dot!)
+        // 1. Appearance Theme (3-way manual selection: System / Light / Dark)
+        item {
+            SettingsGlassGroup(title = "外观主题") {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    AppThemeMode.entries.forEach { mode ->
+                        val selected = settings.themeMode == mode
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    if (selected) glass.accent.copy(alpha = 0.18f)
+                                    else glass.miniPillFill
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) glass.accent.copy(alpha = 0.55f)
+                                    else glass.miniPillBorder,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .clickable {
+                                    onUpdateSettings { it.copy(themeModeId = mode.id) }
+                                }
+                                .padding(vertical = 10.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Text(
+                                text = mode.displayName,
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                color = if (selected) glass.textPrimary else glass.textSecondary
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // 2. Direct Jump Mode (3-way selection, default AUTO_JUMP)
+        item {
+            SettingsGlassGroup(title = "精准直达对应聊天") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DirectJumpMode.entries.forEach { mode ->
+                        val selected = settings.directJumpMode == mode
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(
+                                    if (selected) glass.accent.copy(alpha = 0.16f)
+                                    else glass.miniPillFill
+                                )
+                                .border(
+                                    width = 1.dp,
+                                    color = if (selected) glass.accent.copy(alpha = 0.55f)
+                                    else glass.miniPillBorder,
+                                    shape = RoundedCornerShape(14.dp)
+                                )
+                                .clickable {
+                                    onUpdateSettings { it.copy(directJumpModeId = mode.id) }
+                                }
+                                .padding(horizontal = 12.dp, vertical = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = mode.displayName,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                    color = glass.textPrimary
+                                )
+                                Text(
+                                    text = mode.subtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = glass.textSecondary
+                                )
+                            }
+                            if (selected) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Check,
+                                    contentDescription = "已选中",
+                                    tint = glass.accent,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    if (settings.directJumpMode != DirectJumpMode.NOTIFY_ONLY) {
+                        Spacer(Modifier.height(2.dp))
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(glass.miniPillFill)
+                                .border(0.75.dp, glass.miniPillBorder, RoundedCornerShape(14.dp))
+                                .padding(10.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Text(
+                                text = if (overlayPermissionGranted) {
+                                    "悬浮窗已授权。小米澎湃 OS 建议在「应用信息 → 权限管理」中同时开启「后台弹出界面」，确保自动跳转不被拦截。"
+                                } else {
+                                    "当前悬浮窗未授权，请先开启悬浮窗；小米澎湃 OS 建议同时开启「后台弹出界面」。"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = glass.textSecondary
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                if (!overlayPermissionGranted) {
+                                    FilledTonalButton(
+                                        onClick = onRequestOverlayPermission,
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(12.dp),
+                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                    ) {
+                                        Text("开启悬浮窗", maxLines = 1)
+                                    }
+                                }
+                                OutlinedButton(
+                                    onClick = onOpenAppInfo,
+                                    modifier = Modifier.weight(1f),
+                                    shape = RoundedCornerShape(12.dp),
+                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                                ) {
+                                    Text("后台弹出设置", maxLines = 1)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 3. Update section (ONLY place showing red dot!)
         item {
             SettingsGlassGroup(title = "版本与更新") {
                 Row(
@@ -1596,11 +1763,18 @@ private fun GlassCard(
     content: @Composable () -> Unit
 ) {
     val glass = LocalGlassPalette.current
+    val shape = RoundedCornerShape(24.dp)
     val baseModifier = modifier
         .fillMaxWidth()
-        .clip(RoundedCornerShape(24.dp))
+        .clip(shape)
         .background(glass.cardFill)
-        .border(1.dp, glass.cardBorder, RoundedCornerShape(24.dp))
+        .border(
+            width = 1.dp,
+            brush = Brush.verticalGradient(
+                colors = listOf(glass.cardBorderTop, glass.cardBorderBottom)
+            ),
+            shape = shape
+        )
         .let { if (onClick != null) it.clickable(onClick = onClick) else it }
 
     Column(modifier = baseModifier.padding(16.dp)) {
@@ -1630,9 +1804,21 @@ private fun SettingsGlassGroup(
 @Composable
 private fun GlassDivider() {
     val glass = LocalGlassPalette.current
-    HorizontalDivider(
-        color = glass.cardBorder.copy(alpha = if (glass.isDark) 0.7f else 0.9f),
-        modifier = Modifier.padding(vertical = 8.dp)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 8.dp)
+            .height(0.5.dp)
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(
+                        Color.Transparent,
+                        glass.dividerColor,
+                        glass.dividerColor,
+                        Color.Transparent
+                    )
+                )
+            )
     )
 }
 

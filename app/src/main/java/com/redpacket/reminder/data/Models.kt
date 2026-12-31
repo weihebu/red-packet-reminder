@@ -20,6 +20,35 @@ enum class MonitoredApp(
     }
 }
 
+enum class AppThemeMode(
+    val id: String,
+    val displayName: String
+) {
+    SYSTEM("system", "跟随系统"),
+    LIGHT("light", "浅色"),
+    DARK("dark", "深色");
+
+    companion object {
+        fun fromId(id: String?): AppThemeMode =
+            entries.firstOrNull { it.id == id } ?: SYSTEM
+    }
+}
+
+enum class DirectJumpMode(
+    val id: String,
+    val displayName: String,
+    val subtitle: String
+) {
+    NOTIFY_ONLY("notify_only", "仅通知提醒", "仅响铃与弹窗通知，不打断当前页面"),
+    FLOATING_CAPSULE("floating_capsule", "悬浮胶囊直达", "顶部浮出毛玻璃胶囊，点一下秒进该聊天"),
+    AUTO_JUMP("auto_jump", "自动直接跳转", "亮屏时直接跳进对应微信/QQ聊天窗口");
+
+    companion object {
+        fun fromId(id: String?): DirectJumpMode =
+            entries.firstOrNull { it.id == id } ?: AUTO_JUMP
+    }
+}
+
 enum class AlertSoundPreset(
     val id: String,
     val displayName: String,
@@ -51,10 +80,18 @@ data class ReminderSettings(
     val quietHoursEnabled: Boolean = false,
     val quietStartHour: Int = 23,
     val quietEndHour: Int = 7,
+    val themeModeId: String = AppThemeMode.SYSTEM.id,
+    val directJumpModeId: String = DirectJumpMode.AUTO_JUMP.id,
     val downloadProxyPrefix: String = DEFAULT_DOWNLOAD_PROXY
 ) {
     val alertSoundPreset: AlertSoundPreset
         get() = AlertSoundPreset.fromId(alertSoundId)
+
+    val themeMode: AppThemeMode
+        get() = AppThemeMode.fromId(themeModeId)
+
+    val directJumpMode: DirectJumpMode
+        get() = DirectJumpMode.fromId(directJumpModeId)
 
     companion object {
         const val DEFAULT_DOWNLOAD_PROXY = "https://gh-proxy.com/"
