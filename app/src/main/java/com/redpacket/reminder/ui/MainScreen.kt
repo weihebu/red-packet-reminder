@@ -1568,19 +1568,19 @@ private fun SettingsTab(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        HourStepperGlass(
+                        com.redpacket.reminder.ui.components.IosHourWheelPicker(
                             modifier = Modifier.weight(1f),
                             label = "开始时间",
                             hour = settings.quietStartHour,
-                            onChange = { hour ->
+                            onHourChange = { hour ->
                                 onUpdateSettings { it.copy(quietStartHour = hour) }
                             }
                         )
-                        HourStepperGlass(
+                        com.redpacket.reminder.ui.components.IosHourWheelPicker(
                             modifier = Modifier.weight(1f),
                             label = "结束时间",
                             hour = settings.quietEndHour,
-                            onChange = { hour ->
+                            onHourChange = { hour ->
                                 onUpdateSettings { it.copy(quietEndHour = hour) }
                             }
                         )
@@ -1890,44 +1890,6 @@ private fun KeywordChipsBlock(
                 )
             }
         )
-    }
-}
-
-@Composable
-private fun HourStepperGlass(
-    modifier: Modifier,
-    label: String,
-    hour: Int,
-    onChange: (Int) -> Unit
-) {
-    val glass = LocalGlassPalette.current
-    Column(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(glass.miniPillFill)
-            .border(0.75.dp, glass.miniPillBorder, RoundedCornerShape(16.dp))
-            .padding(vertical = 10.dp, horizontal = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
-    ) {
-        Text(
-            text = label,
-            style = MaterialTheme.typography.bodySmall,
-            color = glass.textSecondary
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconButton(onClick = { onChange((hour + 23) % 24) }) {
-                Text("-", style = MaterialTheme.typography.titleLarge, color = glass.textPrimary)
-            }
-            Text(
-                text = String.format(Locale.US, "%02d:00", hour),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = glass.textPrimary
-            )
-            IconButton(onClick = { onChange((hour + 1) % 24) }) {
-                Text("+", style = MaterialTheme.typography.titleLarge, color = glass.textPrimary)
-            }
-        }
     }
 }
 
