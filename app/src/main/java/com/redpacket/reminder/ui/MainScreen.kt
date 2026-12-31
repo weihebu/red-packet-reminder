@@ -754,7 +754,7 @@ private fun PermissionGlassCard(
                     color = glass.warmGold
                 )
                 Text(
-                    text = "1. 点下方「解除受限」→ 应用信息右上角 ⋮ → 允许受限设置",
+                    text = "1. 点下方「解除受限」→ 滑到底部开启「允许受限制的设置」（原生安卓在右上角 ⋮）",
                     style = MaterialTheme.typography.bodySmall,
                     color = glass.textPrimary
                 )
