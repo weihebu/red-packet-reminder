@@ -111,13 +111,17 @@ fun MainScreen(
     settings: ReminderSettings,
     history: List<RedPacketRecord>,
     notificationListenerEnabled: Boolean,
+    serviceConnected: Boolean,
     postNotificationsGranted: Boolean,
+    batteryOptimizationIgnored: Boolean,
     availableUpdate: ReleaseInfo?,
     isCheckingUpdate: Boolean,
     snackbarHostState: SnackbarHostState,
+    onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
+    onRequestIgnoreBatteryOptimizations: () -> Unit,
     onUpdateSettings: ((ReminderSettings) -> ReminderSettings) -> Unit,
     onPreviewSound: (AlertSoundPreset) -> Unit,
     onTestAlert: () -> Unit,
@@ -179,10 +183,14 @@ fun MainScreen(
                         settings = settings,
                         history = history,
                         notificationListenerEnabled = notificationListenerEnabled,
+                        serviceConnected = serviceConnected,
                         postNotificationsGranted = postNotificationsGranted,
+                        batteryOptimizationIgnored = batteryOptimizationIgnored,
+                        onRefreshPermissions = onRefreshPermissions,
                         onOpenAppInfo = onOpenAppInfo,
                         onOpenNotificationAccess = onOpenNotificationAccess,
                         onRequestPostNotificationPermission = onRequestPostNotificationPermission,
+                        onRequestIgnoreBatteryOptimizations = onRequestIgnoreBatteryOptimizations,
                         onToggleMaster = { enabled ->
                             onUpdateSettings { it.copy(masterEnabled = enabled) }
                         },
@@ -362,10 +370,14 @@ private fun HomeTab(
     settings: ReminderSettings,
     history: List<RedPacketRecord>,
     notificationListenerEnabled: Boolean,
+    serviceConnected: Boolean,
     postNotificationsGranted: Boolean,
+    batteryOptimizationIgnored: Boolean,
+    onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
+    onRequestIgnoreBatteryOptimizations: () -> Unit,
     onToggleMaster: (Boolean) -> Unit,
     onTestAlert: () -> Unit,
     onClearHistory: () -> Unit
@@ -397,16 +409,18 @@ private fun HomeTab(
             )
         }
 
-        if (!notificationListenerEnabled || !postNotificationsGranted) {
-            item {
-                PermissionGlassCard(
-                    notificationListenerEnabled = notificationListenerEnabled,
-                    postNotificationsGranted = postNotificationsGranted,
-                    onOpenAppInfo = onOpenAppInfo,
-                    onOpenNotificationAccess = onOpenNotificationAccess,
-                    onRequestPostNotificationPermission = onRequestPostNotificationPermission
-                )
-            }
+        item {
+            PermissionGlassCard(
+                notificationListenerEnabled = notificationListenerEnabled,
+                serviceConnected = serviceConnected,
+                postNotificationsGranted = postNotificationsGranted,
+                batteryOptimizationIgnored = batteryOptimizationIgnored,
+                onRefreshPermissions = onRefreshPermissions,
+                onOpenAppInfo = onOpenAppInfo,
+                onOpenNotificationAccess = onOpenNotificationAccess,
+                onRequestPostNotificationPermission = onRequestPostNotificationPermission,
+                onRequestIgnoreBatteryOptimizations = onRequestIgnoreBatteryOptimizations
+            )
         }
 
         item {
@@ -631,42 +645,97 @@ private fun MiniGlassPill(
 @Composable
 private fun PermissionGlassCard(
     notificationListenerEnabled: Boolean,
+    serviceConnected: Boolean,
     postNotificationsGranted: Boolean,
+    batteryOptimizationIgnored: Boolean,
+    onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
-    onRequestPostNotificationPermission: () -> Unit
+    onRequestPostNotificationPermission: () -> Unit,
+    onRequestIgnoreBatteryOptimizations: () -> Unit
 ) {
     val glass = LocalGlassPalette.current
+    val allCoreReady = notificationListenerEnabled && postNotificationsGranted
+
     GlassCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier
-                    .size(36.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(glass.warmGold.copy(alpha = 0.16f)),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.Security,
-                    contentDescription = null,
-                    tint = glass.warmGold,
-                    modifier = Modifier.size(20.dp)
-                )
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(34.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(
+                            if (allCoreReady) glass.activeGreen.copy(alpha = 0.16f)
+                            else glass.warmGold.copy(alpha = 0.16f)
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Security,
+                        contentDescription = null,
+                        tint = if (allCoreReady) glass.activeGreen else glass.warmGold,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(Modifier.width(10.dp))
+                Column {
+                    Text(
+                        text = "权限状态检测",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = glass.textPrimary
+                    )
+                    Text(
+                        text = when {
+                            allCoreReady && serviceConnected -> "核心权限已就绪 · 监听服务已连接"
+                            allCoreReady -> "核心权限已就绪 · 等待系统绑定服务"
+                            else -> "请完成以下授权以确保及时提醒"
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = glass.textSecondary
+                    )
+                }
             }
-            Spacer(Modifier.width(10.dp))
-            Column {
-                Text(
-                    text = "权限引导（Android 13+ 必看）",
-                    style = MaterialTheme.typography.titleMedium,
-                    color = glass.textPrimary
-                )
-                Text(
-                    text = "若开关提示“由受限设置控制”，先点第 1 步解锁",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = glass.textSecondary
-                )
+            TextButton(
+                onClick = onRefreshPermissions,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+            ) {
+                Text("刷新")
             }
         }
+
+        Spacer(Modifier.height(10.dp))
+
+        PermissionStatusRow(
+            title = "通知使用权（核心）",
+            subtitle = if (notificationListenerEnabled) {
+                if (serviceConnected) "已授权 · 实时监听中" else "已授权 · 系统调度中"
+            } else {
+                "用于本地识别微信/QQ红包通知"
+            },
+            granted = notificationListenerEnabled,
+            actionText = "去开启",
+            onAction = onOpenNotificationAccess
+        )
+        GlassDivider()
+        PermissionStatusRow(
+            title = "发送通知权限",
+            subtitle = if (postNotificationsGranted) "已授权 · 可弹出高优先级横幅" else "允许弹出红包强提醒通知",
+            granted = postNotificationsGranted,
+            actionText = "去授权",
+            onAction = onRequestPostNotificationPermission
+        )
+        GlassDivider()
+        PermissionStatusRow(
+            title = "后台保活（忽略电池优化）",
+            subtitle = if (batteryOptimizationIgnored) "已开启 · 不易被系统后台清理" else "建议开启以防锁屏漏提醒",
+            granted = batteryOptimizationIgnored,
+            actionText = "去开启",
+            onAction = onRequestIgnoreBatteryOptimizations
+        )
 
         if (!notificationListenerEnabled) {
             Spacer(Modifier.height(12.dp))
@@ -680,17 +749,22 @@ private fun PermissionGlassCard(
                 verticalArrangement = Arrangement.spacedBy(5.dp)
             ) {
                 Text(
-                    text = "1. 打开「应用信息」→ 右上角 ⋮ → 点击「允许受限设置」",
+                    text = "Android 13+ 若提示「由受限设置控制」：",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = glass.warmGold
+                )
+                Text(
+                    text = "1. 点下方「解除受限」→ 应用信息右上角 ⋮ → 允许受限设置",
                     style = MaterialTheme.typography.bodySmall,
                     color = glass.textPrimary
                 )
                 Text(
-                    text = "2. 返回打开「通知使用权」→ 开启「红包雷达」开关",
+                    text = "2. 返回点「通知使用权」→ 开启「红包雷达」开关",
                     style = MaterialTheme.typography.bodySmall,
                     color = glass.textPrimary
                 )
             }
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(10.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
@@ -719,19 +793,79 @@ private fun PermissionGlassCard(
                         modifier = Modifier.size(16.dp)
                     )
                     Spacer(Modifier.width(6.dp))
-                    Text("2. 通知权限", maxLines = 1)
+                    Text("2. 通知使用权", maxLines = 1)
                 }
             }
         }
+    }
+}
 
-        if (!postNotificationsGranted) {
-            Spacer(Modifier.height(10.dp))
-            OutlinedButton(
-                onClick = onRequestPostNotificationPermission,
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(14.dp)
+@Composable
+private fun PermissionStatusRow(
+    title: String,
+    subtitle: String,
+    granted: Boolean,
+    actionText: String,
+    onAction: () -> Unit
+) {
+    val glass = LocalGlassPalette.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 2.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                color = glass.textPrimary
+            )
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = glass.textSecondary
+            )
+        }
+        Spacer(Modifier.width(10.dp))
+        if (granted) {
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(glass.activeGreen.copy(alpha = 0.14f))
+                    .border(0.75.dp, glass.activeGreen.copy(alpha = 0.35f), RoundedCornerShape(12.dp))
+                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("允许发送顶部强提醒通知")
+                Icon(
+                    imageVector = Icons.Rounded.Check,
+                    contentDescription = "已授权",
+                    tint = glass.activeGreen,
+                    modifier = Modifier.size(14.dp)
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    text = "已授权",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = glass.activeGreen
+                )
+            }
+        } else {
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(12.dp))
+                    .background(glass.warmGold.copy(alpha = 0.16f))
+                    .border(0.75.dp, glass.warmGold.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                    .clickable(onClick = onAction)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
+            ) {
+                Text(
+                    text = actionText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = glass.warmGold
+                )
             }
         }
     }

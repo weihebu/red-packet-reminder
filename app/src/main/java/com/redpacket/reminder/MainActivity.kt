@@ -1,10 +1,12 @@
 package com.redpacket.reminder
 
 import android.Manifest
+import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -41,6 +43,7 @@ class MainActivity : ComponentActivity() {
             onPermissionRefresh?.invoke()
         }
 
+    @SuppressLint("BatteryLife")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -51,6 +54,7 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by app.repository.settings.collectAsState()
             val history by app.repository.history.collectAsState()
+            val serviceConnected by RedPacketNotificationListenerService.isConnected.collectAsState()
 
             RedPacketReminderTheme {
                 var listenerEnabled by remember {
@@ -58,6 +62,9 @@ class MainActivity : ComponentActivity() {
                 }
                 var postNotificationsGranted by remember {
                     mutableStateOf(hasPostNotificationPermission())
+                }
+                var batteryOptimizationIgnored by remember {
+                    mutableStateOf(isIgnoringBatteryOptimizations())
                 }
                 var availableUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
                 var isCheckingUpdate by remember { mutableStateOf(false) }
@@ -68,6 +75,7 @@ class MainActivity : ComponentActivity() {
                 val refreshPermissions = {
                     listenerEnabled = RedPacketNotificationListenerService.isNotificationAccessEnabled(this)
                     postNotificationsGranted = hasPostNotificationPermission()
+                    batteryOptimizationIgnored = isIgnoringBatteryOptimizations()
                 }
                 onPermissionRefresh = refreshPermissions
 
@@ -96,10 +104,23 @@ class MainActivity : ComponentActivity() {
                     settings = settings,
                     history = history,
                     notificationListenerEnabled = listenerEnabled,
+                    serviceConnected = serviceConnected,
                     postNotificationsGranted = postNotificationsGranted,
+                    batteryOptimizationIgnored = batteryOptimizationIgnored,
                     availableUpdate = availableUpdate,
                     isCheckingUpdate = isCheckingUpdate,
                     snackbarHostState = snackbarHostState,
+                    onRefreshPermissions = {
+                        refreshPermissions()
+                        coroutineScope.launch {
+                            val summary = if (listenerEnabled && postNotificationsGranted) {
+                                "权限状态已刷新：核心权限已就绪"
+                            } else {
+                                "权限状态已刷新：仍有未授权项"
+                            }
+                            snackbarHostState.showSnackbar(summary)
+                        }
+                    },
                     onOpenAppInfo = {
                         startActivity(
                             Intent(
@@ -113,6 +134,20 @@ class MainActivity : ComponentActivity() {
                     },
                     onRequestPostNotificationPermission = {
                         requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    },
+                    onRequestIgnoreBatteryOptimizations = {
+                        runCatching {
+                            startActivity(
+                                Intent(
+                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                    Uri.parse("package:$packageName")
+                                )
+                            )
+                        }.onFailure {
+                            runCatching {
+                                startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                            }
+                        }
                     },
                     onUpdateSettings = { transform ->
                         app.repository.updateSettings(transform)
@@ -183,4 +218,11 @@ class MainActivity : ComponentActivity() {
             this,
             Manifest.permission.POST_NOTIFICATIONS
         ) == PackageManager.PERMISSION_GRANTED
+
+    private fun isIgnoringBatteryOptimizations(): Boolean {
+        val powerManager = getSystemService(PowerManager::class.java) ?: return false
+        return runCatching {
+            powerManager.isIgnoringBatteryOptimizations(packageName)
+        }.getOrDefault(false)
+    }
 }

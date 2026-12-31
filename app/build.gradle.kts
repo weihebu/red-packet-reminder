@@ -33,7 +33,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.redpacket.reminder"
+        applicationId = "com.weihebu.hbradar"
         minSdk = 33
         targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE")?.toIntOrNull()) ?: 1
