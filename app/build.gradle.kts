@@ -30,12 +30,12 @@ val hasReleaseSigning = !signingStoreFile.isNullOrBlank() &&
 
 android {
     namespace = "com.redpacket.reminder"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.redpacket.reminder"
-        minSdk = 26
-        targetSdk = 35
+        minSdk = 33
+        targetSdk = 36
         versionCode = (System.getenv("VERSION_CODE")?.toIntOrNull()) ?: 1
         versionName = System.getenv("VERSION_NAME") ?: "1.0.0"
 

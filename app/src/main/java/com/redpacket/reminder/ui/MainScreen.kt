@@ -139,41 +139,10 @@ fun MainScreen(
                     titleContentColor = MaterialTheme.colorScheme.onBackground
                 ),
                 title = {
-                    Column {
-                        Text(
-                            text = if (selectedTab == 0) "红包雷达" else "设置",
-                            style = MaterialTheme.typography.headlineMedium
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(
-                        onClick = {
-                            if (availableUpdate != null) {
-                                showUpdateDialog = true
-                            } else {
-                                onCheckUpdate()
-                            }
-                        }
-                    ) {
-                        BadgedBox(
-                            badge = {
-                                if (availableUpdate != null) {
-                                    Badge(containerColor = MaterialTheme.colorScheme.error)
-                                }
-                            }
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.SystemUpdate,
-                                contentDescription = "检查更新",
-                                tint = if (availableUpdate != null) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.onSurfaceVariant
-                                }
-                            )
-                        }
-                    }
+                    Text(
+                        text = if (selectedTab == 0) "红包雷达" else "设置",
+                        style = MaterialTheme.typography.headlineMedium
+                    )
                 }
             )
         },
@@ -190,17 +159,7 @@ fun MainScreen(
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    icon = {
-                        BadgedBox(
-                            badge = {
-                                if (availableUpdate != null) {
-                                    Badge(containerColor = MaterialTheme.colorScheme.error)
-                                }
-                            }
-                        ) {
-                            Icon(Icons.Rounded.Tune, contentDescription = "设置")
-                        }
-                    },
+                    icon = { Icon(Icons.Rounded.Tune, contentDescription = "设置") },
                     label = { Text("设置") }
                 )
             }
@@ -213,7 +172,6 @@ fun MainScreen(
                 history = history,
                 notificationListenerEnabled = notificationListenerEnabled,
                 postNotificationsGranted = postNotificationsGranted,
-                availableUpdate = availableUpdate,
                 onOpenAppInfo = onOpenAppInfo,
                 onOpenNotificationAccess = onOpenNotificationAccess,
                 onRequestPostNotificationPermission = onRequestPostNotificationPermission,
@@ -221,8 +179,7 @@ fun MainScreen(
                     onUpdateSettings { it.copy(masterEnabled = enabled) }
                 },
                 onTestAlert = onTestAlert,
-                onClearHistory = onClearHistory,
-                onOpenUpdateDialog = { showUpdateDialog = true }
+                onClearHistory = onClearHistory
             )
         } else {
             SettingsTab(
@@ -270,14 +227,12 @@ private fun HomeTab(
     history: List<RedPacketRecord>,
     notificationListenerEnabled: Boolean,
     postNotificationsGranted: Boolean,
-    availableUpdate: ReleaseInfo?,
     onOpenAppInfo: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
     onToggleMaster: (Boolean) -> Unit,
     onTestAlert: () -> Unit,
-    onClearHistory: () -> Unit,
-    onOpenUpdateDialog: () -> Unit
+    onClearHistory: () -> Unit
 ) {
     val todayCount = remember(history) {
         val startOfDay = Calendar.getInstance().apply {
@@ -294,14 +249,6 @@ private fun HomeTab(
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (availableUpdate != null) {
-            item {
-                UpdateBannerCard(
-                    release = availableUpdate,
-                    onClick = onOpenUpdateDialog
-                )
-            }
-        }
 
         item {
             HeroStatusCard(
@@ -428,61 +375,6 @@ private fun HomeTab(
         }
 
         item { Spacer(Modifier.height(12.dp)) }
-    }
-}
-
-@Composable
-private fun UpdateBannerCard(
-    release: ReleaseInfo,
-    onClick: () -> Unit
-) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick),
-        shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.tertiaryContainer
-        )
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.weight(1f)
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.error)
-                )
-                Spacer(Modifier.width(10.dp))
-                Column {
-                    Text(
-                        text = "发现新版本 ${release.tagName}",
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer
-                    )
-                    Text(
-                        text = "点击选择直连或代理加速下载更新",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onTertiaryContainer.copy(alpha = 0.8f)
-                    )
-                }
-            }
-            Icon(
-                imageVector = Icons.Rounded.CloudDownload,
-                contentDescription = "下载更新",
-                tint = MaterialTheme.colorScheme.onTertiaryContainer
-            )
-        }
     }
 }
 

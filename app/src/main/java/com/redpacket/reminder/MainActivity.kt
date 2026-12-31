@@ -151,7 +151,7 @@ class MainActivity : ComponentActivity() {
                                 when (val result = UpdateChecker.checkLatestRelease(currentVersion)) {
                                     is UpdateCheckResult.UpdateAvailable -> {
                                         availableUpdate = result.release
-                                        snackbarHostState.showSnackbar("发现新版本 ${result.release.tagName}，点击右上角或设置下载")
+                                        snackbarHostState.showSnackbar("发现新版本 ${result.release.tagName}，点击「去更新」下载")
                                     }
                                     is UpdateCheckResult.UpToDate -> {
                                         availableUpdate = null
