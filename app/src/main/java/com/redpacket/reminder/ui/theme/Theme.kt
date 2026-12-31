@@ -1,103 +1,145 @@
 package com.redpacket.reminder.ui.theme
 
-import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.dynamicDarkColorScheme
-import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
-/**
- * Morandi Terracotta & Oat White palette paired with Material Design 3 tonal surfaces.
- */
-object MorandiPalette {
-    val Terracotta = Color(0xFFA8544E)
-    val SageGreen = Color(0xFF647F70)
-    val WarmSand = Color(0xFF9E7B56)
-    val MistBlue = Color(0xFF6D8299)
-    val DustyPlum = Color(0xFF8C6D79)
-}
+@Immutable
+data class GlassPalette(
+    val isDark: Boolean,
+    val bgTop: Color,
+    val bgMid: Color,
+    val bgBottom: Color,
+    val ambientOrbPrimary: Color,
+    val ambientOrbSecondary: Color,
+    val heroStart: Color,
+    val heroMid: Color,
+    val heroEnd: Color,
+    val heroBorder: Color,
+    val cardFill: Color,
+    val cardBorder: Color,
+    val miniPillFill: Color,
+    val miniPillBorder: Color,
+    val navBarFill: Color,
+    val navBarBorder: Color,
+    val navPillFill: Color,
+    val navPillBorder: Color,
+    val textPrimary: Color,
+    val textSecondary: Color,
+    val accent: Color,
+    val warmGold: Color,
+    val activeGreen: Color,
+    val alertRed: Color
+)
 
-private val MorandiLightColorScheme = lightColorScheme(
-    primary = Color(0xFFA8544E),
+private val DarkGlassPalette = GlassPalette(
+    isDark = true,
+    bgTop = Color(0xFF0A0E19),
+    bgMid = Color(0xFF111726),
+    bgBottom = Color(0xFF0B0F1A),
+    ambientOrbPrimary = Color(0xFF3A527A).copy(alpha = 0.28f),
+    ambientOrbSecondary = Color(0xFF4B3F6B).copy(alpha = 0.20f),
+    heroStart = Color(0xFF28344B).copy(alpha = 0.88f),
+    heroMid = Color(0xFF1C2538).copy(alpha = 0.86f),
+    heroEnd = Color(0xFF141B2B).copy(alpha = 0.90f),
+    heroBorder = Color.White.copy(alpha = 0.20f),
+    cardFill = Color(0xFF161D2E).copy(alpha = 0.72f),
+    cardBorder = Color.White.copy(alpha = 0.12f),
+    miniPillFill = Color.White.copy(alpha = 0.09f),
+    miniPillBorder = Color.White.copy(alpha = 0.15f),
+    navBarFill = Color(0xFF101523).copy(alpha = 0.88f),
+    navBarBorder = Color.White.copy(alpha = 0.14f),
+    navPillFill = Color.White.copy(alpha = 0.14f),
+    navPillBorder = Color.White.copy(alpha = 0.28f),
+    textPrimary = Color(0xFFF3F6FC),
+    textSecondary = Color(0xFF9AA7BD),
+    accent = Color(0xFF7DD3FC),
+    warmGold = Color(0xFFF2C97D),
+    activeGreen = Color(0xFF4ADE80),
+    alertRed = Color(0xFFFF6B6B)
+)
+
+private val LightGlassPalette = GlassPalette(
+    isDark = false,
+    bgTop = Color(0xFFE7EFF8),
+    bgMid = Color(0xFFF3F7FC),
+    bgBottom = Color(0xFFEBF1F8),
+    ambientOrbPrimary = Color(0xFFB7D2F2).copy(alpha = 0.45f),
+    ambientOrbSecondary = Color(0xFFF1DEC2).copy(alpha = 0.42f),
+    heroStart = Color(0xFFFFFFFF).copy(alpha = 0.86f),
+    heroMid = Color(0xFFEAF1FA).copy(alpha = 0.80f),
+    heroEnd = Color(0xFFE0EAF6).copy(alpha = 0.84f),
+    heroBorder = Color.White.copy(alpha = 0.95f),
+    cardFill = Color.White.copy(alpha = 0.74f),
+    cardBorder = Color.White.copy(alpha = 0.92f),
+    miniPillFill = Color.White.copy(alpha = 0.76f),
+    miniPillBorder = Color(0xFFCBD5E1).copy(alpha = 0.55f),
+    navBarFill = Color.White.copy(alpha = 0.84f),
+    navBarBorder = Color(0xFFCBD5E1).copy(alpha = 0.55f),
+    navPillFill = Color(0xFFE2ECF8).copy(alpha = 0.92f),
+    navPillBorder = Color.White.copy(alpha = 0.96f),
+    textPrimary = Color(0xFF141C2B),
+    textSecondary = Color(0xFF5D6B82),
+    accent = Color(0xFF3B7DDD),
+    warmGold = Color(0xFFC98D3B),
+    activeGreen = Color(0xFF10B981),
+    alertRed = Color(0xFFE5484D)
+)
+
+val LocalGlassPalette = staticCompositionLocalOf { DarkGlassPalette }
+
+private val DarkMaterialScheme = darkColorScheme(
+    primary = Color(0xFF7DD3FC),
+    onPrimary = Color(0xFF0A1926),
+    primaryContainer = Color(0xFF1D3550),
+    onPrimaryContainer = Color(0xFFE0F2FE),
+    secondary = Color(0xFFF2C97D),
+    onSecondary = Color(0xFF2E1E05),
+    background = Color(0xFF0A0E19),
+    onBackground = Color(0xFFF3F6FC),
+    surface = Color(0xFF141B2B),
+    onSurface = Color(0xFFF3F6FC),
+    surfaceVariant = Color(0xFF1E273B),
+    onSurfaceVariant = Color(0xFF9AA7BD),
+    outline = Color(0xFF334155),
+    outlineVariant = Color(0xFF253047),
+    error = Color(0xFFFF6B6B)
+)
+
+private val LightMaterialScheme = lightColorScheme(
+    primary = Color(0xFF3B7DDD),
     onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFF3DDD9),
-    onPrimaryContainer = Color(0xFF471B18),
-    secondary = Color(0xFF647F70),
+    primaryContainer = Color(0xFFDCEAFE),
+    onPrimaryContainer = Color(0xFF102A54),
+    secondary = Color(0xFFC98D3B),
     onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFDCE6DF),
-    onSecondaryContainer = Color(0xFF1F3429),
-    tertiary = Color(0xFF9E7B56),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFF0E3D3),
-    onTertiaryContainer = Color(0xFF392713),
-    background = Color(0xFFF7F3EE),
-    onBackground = Color(0xFF231F1D),
-    surface = Color(0xFFF7F3EE),
-    onSurface = Color(0xFF231F1D),
-    surfaceVariant = Color(0xFFEBE4DC),
-    onSurfaceVariant = Color(0xFF635B56),
-    surfaceContainerLowest = Color(0xFFFDFAF7),
-    surfaceContainerLow = Color(0xFFF4EFE8),
-    surfaceContainer = Color(0xFFEEE8E0),
-    surfaceContainerHigh = Color(0xFFE7E0D7),
-    surfaceContainerHighest = Color(0xFFE0D8CE),
-    outline = Color(0xFF9B918A),
-    outlineVariant = Color(0xFFDCD3C9),
-    error = Color(0xFFB3403B),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFF9DEDC),
-    onErrorContainer = Color(0xFF410E0B)
+    background = Color(0xFFEDF3FA),
+    onBackground = Color(0xFF141C2B),
+    surface = Color(0xFFF8FAFD),
+    onSurface = Color(0xFF141C2B),
+    surfaceVariant = Color(0xFFE4ECF6),
+    onSurfaceVariant = Color(0xFF5D6B82),
+    outline = Color(0xFF94A3B8),
+    outlineVariant = Color(0xFFCBD5E1),
+    error = Color(0xFFE5484D)
 )
 
-private val MorandiDarkColorScheme = darkColorScheme(
-    primary = Color(0xFFE2A39D),
-    onPrimary = Color(0xFF4B1D1A),
-    primaryContainer = Color(0xFF6B2E2A),
-    onPrimaryContainer = Color(0xFFFCE4E1),
-    secondary = Color(0xFFA6C2B0),
-    onSecondary = Color(0xFF1D3528),
-    secondaryContainer = Color(0xFF344D3E),
-    onSecondaryContainer = Color(0xFFDCE6DF),
-    tertiary = Color(0xFFD9BA96),
-    onTertiary = Color(0xFF3D2812),
-    tertiaryContainer = Color(0xFF563E24),
-    onTertiaryContainer = Color(0xFFF0E3D3),
-    background = Color(0xFF171413),
-    onBackground = Color(0xFFECE4DC),
-    surface = Color(0xFF171413),
-    onSurface = Color(0xFFECE4DC),
-    surfaceVariant = Color(0xFF2D2724),
-    onSurfaceVariant = Color(0xFFB5AAA2),
-    surfaceContainerLowest = Color(0xFF120F0E),
-    surfaceContainerLow = Color(0xFF1F1B19),
-    surfaceContainer = Color(0xFF24201E),
-    surfaceContainerHigh = Color(0xFF2E2926),
-    surfaceContainerHighest = Color(0xFF393330),
-    outline = Color(0xFF8C817A),
-    outlineVariant = Color(0xFF433B37)
-)
-
-private val AppTypography = Typography(
-    headlineLarge = TextStyle(
-        fontWeight = FontWeight.SemiBold,
-        fontSize = 30.sp,
-        lineHeight = 36.sp,
-        letterSpacing = (-0.4).sp
-    ),
+private val GlassTypography = Typography(
     headlineMedium = TextStyle(
         fontWeight = FontWeight.SemiBold,
         fontSize = 24.sp,
         lineHeight = 30.sp,
-        letterSpacing = (-0.2).sp
+        letterSpacing = (-0.3).sp
     ),
     titleLarge = TextStyle(
         fontWeight = FontWeight.SemiBold,
@@ -110,7 +152,7 @@ private val AppTypography = Typography(
         lineHeight = 22.sp
     ),
     bodyLarge = TextStyle(
-        fontWeight = FontWeight.Normal,
+        fontWeight = FontWeight.Medium,
         fontSize = 15.sp,
         lineHeight = 22.sp
     ),
@@ -134,21 +176,16 @@ private val AppTypography = Typography(
 @Composable
 fun RedPacketReminderTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val context = LocalContext.current
-    val colorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        }
-        darkTheme -> MorandiDarkColorScheme
-        else -> MorandiLightColorScheme
-    }
+    val glassPalette = if (darkTheme) DarkGlassPalette else LightGlassPalette
+    val colorScheme = if (darkTheme) DarkMaterialScheme else LightMaterialScheme
 
-    MaterialTheme(
-        colorScheme = colorScheme,
-        typography = AppTypography,
-        content = content
-    )
+    CompositionLocalProvider(LocalGlassPalette provides glassPalette) {
+        MaterialTheme(
+            colorScheme = colorScheme,
+            typography = GlassTypography,
+            content = content
+        )
+    }
 }

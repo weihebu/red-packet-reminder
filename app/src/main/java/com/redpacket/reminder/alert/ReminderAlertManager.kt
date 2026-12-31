@@ -8,13 +8,12 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioAttributes
+import android.media.MediaPlayer
 import android.media.Ringtone
 import android.media.RingtoneManager
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.VibrationEffect
-import android.os.Vibrator
 import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
 import androidx.core.app.NotificationCompat
@@ -22,6 +21,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.redpacket.reminder.MainActivity
 import com.redpacket.reminder.R
+import com.redpacket.reminder.data.AlertSoundPreset
 import com.redpacket.reminder.data.ReminderSettings
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
@@ -36,6 +36,7 @@ class ReminderAlertManager(context: Context) {
     private var ttsReady = false
     private var tts: TextToSpeech? = null
     private var activeRingtone: Ringtone? = null
+    private var activeMediaPlayer: MediaPlayer? = null
 
     init {
         ensureNotificationChannel()
@@ -78,7 +79,7 @@ class ReminderAlertManager(context: Context) {
         contentIntent: PendingIntent? = null
     ) {
         if (settings.soundEnabled) {
-            playAlertSound()
+            playAlertSound(settings.alertSoundPreset)
         }
         if (settings.vibrationEnabled) {
             triggerVibration()
@@ -92,40 +93,97 @@ class ReminderAlertManager(context: Context) {
         }
     }
 
-    private fun playAlertSound() {
+    fun previewSound(preset: AlertSoundPreset) {
+        playAlertSound(preset)
+    }
+
+    private fun playAlertSound(preset: AlertSoundPreset) {
         handler.post {
-            runCatching {
-                activeRingtone?.stop()
-                val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
-                    ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
-                val ringtone = RingtoneManager.getRingtone(appContext, uri)
-                if (ringtone != null) {
-                    ringtone.audioAttributes = AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                    ringtone.play()
-                    activeRingtone = ringtone
-                    handler.postDelayed({
-                        runCatching {
-                            if (ringtone.isPlaying) ringtone.stop()
-                        }
-                    }, 3_500L)
+            stopActiveAudio()
+            val rawResId = when (preset) {
+                AlertSoundPreset.COIN_CHIME -> R.raw.sound_coin_chime
+                AlertSoundPreset.CRYSTAL_BELL -> R.raw.sound_crystal_bell
+                AlertSoundPreset.RADAR_PING -> R.raw.sound_radar_ping
+                AlertSoundPreset.URGENT_DOUBLE -> R.raw.sound_urgent_double
+                AlertSoundPreset.SYSTEM_NOTIFICATION,
+                AlertSoundPreset.SYSTEM_ALARM -> null
+            }
+
+            if (rawResId != null) {
+                playRawResource(rawResId)
+            } else {
+                val type = if (preset == AlertSoundPreset.SYSTEM_ALARM) {
+                    RingtoneManager.TYPE_ALARM
+                } else {
+                    RingtoneManager.TYPE_NOTIFICATION
                 }
+                playSystemRingtone(type)
             }
         }
     }
 
+    private fun playRawResource(rawResId: Int) {
+        runCatching {
+            val afd = appContext.resources.openRawResourceFd(rawResId) ?: return
+            val player = MediaPlayer().apply {
+                setAudioAttributes(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                )
+                setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+                setOnCompletionListener { mp ->
+                    runCatching { mp.release() }
+                    if (activeMediaPlayer === mp) {
+                        activeMediaPlayer = null
+                    }
+                }
+                prepare()
+                start()
+            }
+            activeMediaPlayer = player
+        }
+    }
+
+    private fun playSystemRingtone(type: Int) {
+        runCatching {
+            val uri = RingtoneManager.getDefaultUri(type)
+                ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            val ringtone = RingtoneManager.getRingtone(appContext, uri)
+            if (ringtone != null) {
+                ringtone.audioAttributes = AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_EVENT)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build()
+                ringtone.play()
+                activeRingtone = ringtone
+                handler.postDelayed({
+                    runCatching {
+                        if (ringtone.isPlaying) ringtone.stop()
+                    }
+                }, 3_200L)
+            }
+        }
+    }
+
+    private fun stopActiveAudio() {
+        runCatching { activeRingtone?.stop() }
+        activeRingtone = null
+        runCatching {
+            activeMediaPlayer?.let {
+                if (it.isPlaying) it.stop()
+                it.release()
+            }
+        }
+        activeMediaPlayer = null
+    }
+
     private fun triggerVibration() {
         runCatching {
-            val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                val manager = appContext.getSystemService(VibratorManager::class.java)
-                manager?.defaultVibrator
-            } else {
-                @Suppress("DEPRECATION")
-                appContext.getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-            } ?: return
-
+            val manager = appContext.getSystemService(VibratorManager::class.java)
+            val vibrator = manager?.defaultVibrator ?: return
             if (!vibrator.hasVibrator()) return
 
             val timings = longArrayOf(0, 260, 110, 260, 110, 360)
@@ -152,8 +210,7 @@ class ReminderAlertManager(context: Context) {
         content: String,
         originalIntent: PendingIntent?
     ) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(
+        if (ContextCompat.checkSelfPermission(
                 appContext,
                 Manifest.permission.POST_NOTIFICATIONS
             ) != PackageManager.PERMISSION_GRANTED
@@ -177,7 +234,7 @@ class ReminderAlertManager(context: Context) {
         }
 
         val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_launcher_foreground)
+            .setSmallIcon(R.drawable.ic_notification_envelope)
             .setContentTitle(notificationTitle)
             .setContentText(content.ifBlank { "快点击查看红包消息" })
             .setPriority(NotificationCompat.PRIORITY_MAX)
@@ -193,7 +250,7 @@ class ReminderAlertManager(context: Context) {
     }
 
     fun shutdown() {
-        runCatching { activeRingtone?.stop() }
+        stopActiveAudio()
         runCatching { tts?.shutdown() }
     }
 

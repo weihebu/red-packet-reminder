@@ -58,19 +58,22 @@ class ReminderRepository(context: Context) {
             ?.takeIf { it.isNotEmpty() }
             ?: ReminderSettings.DEFAULT_DOWNLOAD_PROXY
 
+        val alertSoundId = prefs.getString(KEY_ALERT_SOUND_ID, null)
+            ?: AlertSoundPreset.COIN_CHIME.id
+
         return ReminderSettings(
             masterEnabled = prefs.getBoolean(KEY_MASTER_ENABLED, true),
             enabledPackages = enabledPackages,
             triggerKeywords = triggerKeywords,
             ignoreKeywords = ignoreKeywords,
             soundEnabled = prefs.getBoolean(KEY_SOUND_ENABLED, true),
+            alertSoundId = alertSoundId,
             vibrationEnabled = prefs.getBoolean(KEY_VIBRATION_ENABLED, true),
             ttsEnabled = prefs.getBoolean(KEY_TTS_ENABLED, true),
             bannerEnabled = prefs.getBoolean(KEY_BANNER_ENABLED, true),
             quietHoursEnabled = prefs.getBoolean(KEY_QUIET_HOURS_ENABLED, false),
             quietStartHour = prefs.getInt(KEY_QUIET_START_HOUR, 23).coerceIn(0, 23),
             quietEndHour = prefs.getInt(KEY_QUIET_END_HOUR, 7).coerceIn(0, 23),
-            dynamicColorEnabled = prefs.getBoolean(KEY_DYNAMIC_COLOR_ENABLED, false),
             downloadProxyPrefix = proxyPrefix
         )
     }
@@ -82,13 +85,13 @@ class ReminderRepository(context: Context) {
             .putString(KEY_TRIGGER_KEYWORDS, settings.triggerKeywords.joinToString(KEYWORD_DELIMITER))
             .putString(KEY_IGNORE_KEYWORDS, settings.ignoreKeywords.joinToString(KEYWORD_DELIMITER))
             .putBoolean(KEY_SOUND_ENABLED, settings.soundEnabled)
+            .putString(KEY_ALERT_SOUND_ID, settings.alertSoundId)
             .putBoolean(KEY_VIBRATION_ENABLED, settings.vibrationEnabled)
             .putBoolean(KEY_TTS_ENABLED, settings.ttsEnabled)
             .putBoolean(KEY_BANNER_ENABLED, settings.bannerEnabled)
             .putBoolean(KEY_QUIET_HOURS_ENABLED, settings.quietHoursEnabled)
             .putInt(KEY_QUIET_START_HOUR, settings.quietStartHour)
             .putInt(KEY_QUIET_END_HOUR, settings.quietEndHour)
-            .putBoolean(KEY_DYNAMIC_COLOR_ENABLED, settings.dynamicColorEnabled)
             .putString(KEY_DOWNLOAD_PROXY, settings.downloadProxyPrefix)
             .apply()
     }
@@ -141,13 +144,13 @@ class ReminderRepository(context: Context) {
         private const val KEY_TRIGGER_KEYWORDS = "trigger_keywords"
         private const val KEY_IGNORE_KEYWORDS = "ignore_keywords"
         private const val KEY_SOUND_ENABLED = "sound_enabled"
+        private const val KEY_ALERT_SOUND_ID = "alert_sound_id"
         private const val KEY_VIBRATION_ENABLED = "vibration_enabled"
         private const val KEY_TTS_ENABLED = "tts_enabled"
         private const val KEY_BANNER_ENABLED = "banner_enabled"
         private const val KEY_QUIET_HOURS_ENABLED = "quiet_hours_enabled"
         private const val KEY_QUIET_START_HOUR = "quiet_start_hour"
         private const val KEY_QUIET_END_HOUR = "quiet_end_hour"
-        private const val KEY_DYNAMIC_COLOR_ENABLED = "dynamic_color_enabled"
         private const val KEY_DOWNLOAD_PROXY = "download_proxy_prefix"
         private const val KEY_HISTORY = "history"
         private const val KEYWORD_DELIMITER = "\n"

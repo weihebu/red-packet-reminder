@@ -20,21 +20,42 @@ enum class MonitoredApp(
     }
 }
 
+enum class AlertSoundPreset(
+    val id: String,
+    val displayName: String,
+    val subtitle: String
+) {
+    COIN_CHIME("coin_chime", "清脆金币", "明亮双音叮咚，喜庆清脆"),
+    CRYSTAL_BELL("crystal_bell", "水晶风铃", "空灵通透四连清音"),
+    RADAR_PING("radar_ping", "雷达声呐", "简洁双脉冲探测提示"),
+    URGENT_DOUBLE("urgent_double", "急促强提醒", "高穿透力双响，嘈杂环境必闻"),
+    SYSTEM_NOTIFICATION("system_notification", "系统通知音", "跟随手机默认通知提示音"),
+    SYSTEM_ALARM("system_alarm", "系统闹钟声", "使用手机默认闹钟铃声");
+
+    companion object {
+        fun fromId(id: String?): AlertSoundPreset =
+            entries.firstOrNull { it.id == id } ?: COIN_CHIME
+    }
+}
+
 data class ReminderSettings(
     val masterEnabled: Boolean = true,
     val enabledPackages: Set<String> = MonitoredApp.defaultPackages(),
     val triggerKeywords: List<String> = DEFAULT_TRIGGER_KEYWORDS,
     val ignoreKeywords: List<String> = DEFAULT_IGNORE_KEYWORDS,
     val soundEnabled: Boolean = true,
+    val alertSoundId: String = AlertSoundPreset.COIN_CHIME.id,
     val vibrationEnabled: Boolean = true,
     val ttsEnabled: Boolean = true,
     val bannerEnabled: Boolean = true,
     val quietHoursEnabled: Boolean = false,
     val quietStartHour: Int = 23,
     val quietEndHour: Int = 7,
-    val dynamicColorEnabled: Boolean = false,
     val downloadProxyPrefix: String = DEFAULT_DOWNLOAD_PROXY
 ) {
+    val alertSoundPreset: AlertSoundPreset
+        get() = AlertSoundPreset.fromId(alertSoundId)
+
     companion object {
         const val DEFAULT_DOWNLOAD_PROXY = "https://gh-proxy.com/"
 

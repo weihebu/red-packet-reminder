@@ -4,7 +4,6 @@ import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import androidx.activity.ComponentActivity
@@ -53,7 +52,7 @@ class MainActivity : ComponentActivity() {
             val settings by app.repository.settings.collectAsState()
             val history by app.repository.history.collectAsState()
 
-            RedPacketReminderTheme(dynamicColor = settings.dynamicColorEnabled) {
+            RedPacketReminderTheme {
                 var listenerEnabled by remember {
                     mutableStateOf(RedPacketNotificationListenerService.isNotificationAccessEnabled(this))
                 }
@@ -72,7 +71,6 @@ class MainActivity : ComponentActivity() {
                 }
                 onPermissionRefresh = refreshPermissions
 
-                // Silent background check on launch to show red dot badge if a newer release exists
                 LaunchedEffect(Unit) {
                     val result = UpdateChecker.checkLatestRelease(currentVersion)
                     if (result is UpdateCheckResult.UpdateAvailable) {
@@ -114,12 +112,13 @@ class MainActivity : ComponentActivity() {
                         startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
                     },
                     onRequestPostNotificationPermission = {
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }
+                        requestNotificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                     },
                     onUpdateSettings = { transform ->
                         app.repository.updateSettings(transform)
+                    },
+                    onPreviewSound = { preset ->
+                        app.alertManager.previewSound(preset)
                     },
                     onTestAlert = {
                         val now = System.currentTimeMillis()
@@ -179,14 +178,9 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun hasPostNotificationPermission(): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ContextCompat.checkSelfPermission(
-                this,
-                Manifest.permission.POST_NOTIFICATIONS
-            ) == PackageManager.PERMISSION_GRANTED
-        } else {
-            true
-        }
-    }
+    private fun hasPostNotificationPermission(): Boolean =
+        ContextCompat.checkSelfPermission(
+            this,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
 }
