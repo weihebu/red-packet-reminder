@@ -95,6 +95,9 @@ class MainActivity : ComponentActivity() {
                 var overlayPermissionGranted by remember {
                     mutableStateOf(Settings.canDrawOverlays(this))
                 }
+                var fullScreenIntentGranted by remember {
+                    mutableStateOf(canUseFullScreenIntent())
+                }
                 var availableUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
                 var isCheckingUpdate by remember { mutableStateOf(false) }
 
@@ -106,6 +109,7 @@ class MainActivity : ComponentActivity() {
                     postNotificationsGranted = hasPostNotificationPermission()
                     batteryOptimizationIgnored = isIgnoringBatteryOptimizations()
                     overlayPermissionGranted = Settings.canDrawOverlays(this)
+                    fullScreenIntentGranted = canUseFullScreenIntent()
                 }
                 onPermissionRefresh = refreshPermissions
 
@@ -138,6 +142,7 @@ class MainActivity : ComponentActivity() {
                     postNotificationsGranted = postNotificationsGranted,
                     batteryOptimizationIgnored = batteryOptimizationIgnored,
                     overlayPermissionGranted = overlayPermissionGranted,
+                    fullScreenIntentGranted = fullScreenIntentGranted,
                     availableUpdate = availableUpdate,
                     isCheckingUpdate = isCheckingUpdate,
                     snackbarHostState = snackbarHostState,
@@ -188,6 +193,34 @@ class MainActivity : ComponentActivity() {
                                     Uri.parse("package:$packageName")
                                 )
                             )
+                        }.onFailure {
+                            runCatching {
+                                startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", packageName, null)
+                                    )
+                                )
+                            }
+                        }
+                    },
+                    onRequestFullScreenIntentPermission = {
+                        runCatching {
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                                startActivity(
+                                    Intent(
+                                        Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                        Uri.parse("package:$packageName")
+                                    )
+                                )
+                            } else {
+                                startActivity(
+                                    Intent(
+                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                                        Uri.fromParts("package", packageName, null)
+                                    )
+                                )
+                            }
                         }.onFailure {
                             runCatching {
                                 startActivity(
@@ -273,6 +306,16 @@ class MainActivity : ComponentActivity() {
         val powerManager = getSystemService(PowerManager::class.java) ?: return false
         return runCatching {
             powerManager.isIgnoringBatteryOptimizations(packageName)
+        }.getOrDefault(false)
+    }
+
+    private fun canUseFullScreenIntent(): Boolean {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            return true
+        }
+        val manager = getSystemService(android.app.NotificationManager::class.java) ?: return false
+        return runCatching {
+            manager.canUseFullScreenIntent()
         }.getOrDefault(false)
     }
 }

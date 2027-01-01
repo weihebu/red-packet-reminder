@@ -65,7 +65,7 @@ class ReminderRepository(context: Context) {
             ?: AppThemeMode.SYSTEM.id
 
         val directJumpModeId = prefs.getString(KEY_DIRECT_JUMP_MODE_ID, null)
-            ?: DirectJumpMode.AUTO_JUMP.id
+            ?: DirectJumpMode.FULL_SCREEN_ALERT.id
 
         return ReminderSettings(
             masterEnabled = prefs.getBoolean(KEY_MASTER_ENABLED, true),

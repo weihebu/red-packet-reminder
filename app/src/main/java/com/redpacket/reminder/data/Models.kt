@@ -41,11 +41,12 @@ enum class DirectJumpMode(
 ) {
     NOTIFY_ONLY("notify_only", "仅通知提醒", "仅响铃与弹窗通知，不打断当前页面"),
     FLOATING_CAPSULE("floating_capsule", "悬浮胶囊直达", "顶部浮出毛玻璃胶囊，点一下秒进该聊天"),
+    FULL_SCREEN_ALERT("full_screen_alert", "全屏强提醒", "锁屏与亮屏弹出全屏毛玻璃页，点一下直达聊天"),
     AUTO_JUMP("auto_jump", "自动直接跳转", "亮屏时直接跳进对应微信/QQ聊天窗口");
 
     companion object {
         fun fromId(id: String?): DirectJumpMode =
-            entries.firstOrNull { it.id == id } ?: AUTO_JUMP
+            entries.firstOrNull { it.id == id } ?: FULL_SCREEN_ALERT
     }
 }
 
@@ -81,7 +82,7 @@ data class ReminderSettings(
     val quietStartHour: Int = 23,
     val quietEndHour: Int = 7,
     val themeModeId: String = AppThemeMode.SYSTEM.id,
-    val directJumpModeId: String = DirectJumpMode.AUTO_JUMP.id,
+    val directJumpModeId: String = DirectJumpMode.FULL_SCREEN_ALERT.id,
     val downloadProxyPrefix: String = DEFAULT_DOWNLOAD_PROXY
 ) {
     val alertSoundPreset: AlertSoundPreset

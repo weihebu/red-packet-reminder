@@ -1,6 +1,7 @@
 package com.redpacket.reminder.alert
 
 import android.Manifest
+import android.app.KeyguardManager
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -13,6 +14,7 @@ import android.media.Ringtone
 import android.media.RingtoneManager
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.os.VibrationEffect
 import android.os.VibratorManager
 import android.speech.tts.TextToSpeech
@@ -22,6 +24,7 @@ import androidx.core.content.ContextCompat
 import com.redpacket.reminder.MainActivity
 import com.redpacket.reminder.R
 import com.redpacket.reminder.data.AlertSoundPreset
+import com.redpacket.reminder.data.DirectJumpMode
 import com.redpacket.reminder.data.ReminderSettings
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicInteger
@@ -32,6 +35,7 @@ class ReminderAlertManager(context: Context) {
     private val handler = Handler(Looper.getMainLooper())
     private val notificationIdCounter = AtomicInteger(1000)
     private val floatingCapsuleManager = FloatingCapsuleManager(appContext)
+    private val fullScreenOverlayManager = FullScreenOverlayManager(appContext)
 
     @Volatile
     private var ttsReady = false
@@ -79,6 +83,13 @@ class ReminderAlertManager(context: Context) {
         settings: ReminderSettings,
         contentIntent: PendingIntent? = null
     ) {
+        PendingAlertStore.latest = PendingRedPacketAlert(
+            appName = appName,
+            title = title,
+            content = content,
+            contentIntent = contentIntent
+        )
+
         if (settings.soundEnabled) {
             playAlertSound(settings.alertSoundPreset)
         }
@@ -89,9 +100,18 @@ class ReminderAlertManager(context: Context) {
             val sender = title.takeIf { it.isNotBlank() } ?: appName
             speak("来红包了，来自$sender")
         }
-        if (settings.bannerEnabled) {
-            postHighPriorityNotification(appName, title, content, contentIntent)
+
+        val useFullScreenIntent = settings.directJumpMode == DirectJumpMode.FULL_SCREEN_ALERT
+        if (settings.bannerEnabled || useFullScreenIntent) {
+            postHighPriorityNotification(
+                appName = appName,
+                title = title,
+                content = content,
+                originalIntent = contentIntent,
+                attachFullScreenIntent = useFullScreenIntent
+            )
         }
+
         handleDirectJump(appName, title, content, settings, contentIntent)
     }
 
@@ -102,9 +122,14 @@ class ReminderAlertManager(context: Context) {
         settings: ReminderSettings,
         contentIntent: PendingIntent?
     ) {
+        val powerManager = appContext.getSystemService(PowerManager::class.java)
+        val keyguardManager = appContext.getSystemService(KeyguardManager::class.java)
+        val isScreenUnlocked = (powerManager?.isInteractive == true) &&
+            (keyguardManager?.isKeyguardLocked != true)
+
         when (settings.directJumpMode) {
-            com.redpacket.reminder.data.DirectJumpMode.NOTIFY_ONLY -> Unit
-            com.redpacket.reminder.data.DirectJumpMode.FLOATING_CAPSULE -> {
+            DirectJumpMode.NOTIFY_ONLY -> Unit
+            DirectJumpMode.FLOATING_CAPSULE -> {
                 floatingCapsuleManager.show(
                     appName = appName,
                     title = title,
@@ -112,12 +137,23 @@ class ReminderAlertManager(context: Context) {
                     contentIntent = contentIntent
                 )
             }
-            com.redpacket.reminder.data.DirectJumpMode.AUTO_JUMP -> {
-                val powerManager = appContext.getSystemService(android.os.PowerManager::class.java)
-                val keyguardManager = appContext.getSystemService(android.app.KeyguardManager::class.java)
-                val isScreenUnlocked = (powerManager?.isInteractive == true) &&
-                    (keyguardManager?.isKeyguardLocked != true)
-
+            DirectJumpMode.FULL_SCREEN_ALERT -> {
+                if (isScreenUnlocked) {
+                    val shownOverlay = fullScreenOverlayManager.show(
+                        appName = appName,
+                        title = title,
+                        content = content,
+                        themeMode = settings.themeMode,
+                        contentIntent = contentIntent,
+                        onStopFeedback = { stopAllFeedback() }
+                    )
+                    if (!shownOverlay) {
+                        launchFullScreenActivity(appName, title, content)
+                    }
+                }
+                // When screen is locked/off, setFullScreenIntent on the notification wakes & shows FullScreenAlertActivity
+            }
+            DirectJumpMode.AUTO_JUMP -> {
                 if (contentIntent != null && isScreenUnlocked) {
                     val jumped = FloatingCapsuleManager.sendPendingIntentSafely(contentIntent)
                     if (!jumped) {
@@ -140,8 +176,27 @@ class ReminderAlertManager(context: Context) {
         }
     }
 
+    private fun launchFullScreenActivity(appName: String, title: String, content: String) {
+        runCatching {
+            val intent = Intent(appContext, FullScreenAlertActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(FullScreenAlertActivity.EXTRA_APP_NAME, appName)
+                putExtra(FullScreenAlertActivity.EXTRA_TITLE, title)
+                putExtra(FullScreenAlertActivity.EXTRA_CONTENT, content)
+            }
+            appContext.startActivity(intent)
+        }
+    }
+
     fun previewSound(preset: AlertSoundPreset) {
         playAlertSound(preset)
+    }
+
+    fun stopAllFeedback() {
+        handler.post {
+            stopActiveAudio()
+            runCatching { tts?.stop() }
+        }
     }
 
     private fun playAlertSound(preset: AlertSoundPreset) {
@@ -255,7 +310,8 @@ class ReminderAlertManager(context: Context) {
         appName: String,
         title: String,
         content: String,
-        originalIntent: PendingIntent?
+        originalIntent: PendingIntent?,
+        attachFullScreenIntent: Boolean
     ) {
         if (ContextCompat.checkSelfPermission(
                 appContext,
@@ -280,23 +336,41 @@ class ReminderAlertManager(context: Context) {
             "🧧 $appName 来红包了"
         }
 
-        val notification = NotificationCompat.Builder(appContext, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(appContext, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification_envelope)
             .setContentTitle(notificationTitle)
             .setContentText(content.ifBlank { "快点击查看红包消息" })
             .setPriority(NotificationCompat.PRIORITY_MAX)
-            .setCategory(NotificationCompat.CATEGORY_ALARM)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setAutoCancel(true)
             .setContentIntent(originalIntent ?: fallbackIntent)
-            .build()
+
+        if (attachFullScreenIntent) {
+            val fullScreenIntent = Intent(appContext, FullScreenAlertActivity::class.java).apply {
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                putExtra(FullScreenAlertActivity.EXTRA_APP_NAME, appName)
+                putExtra(FullScreenAlertActivity.EXTRA_TITLE, title)
+                putExtra(FullScreenAlertActivity.EXTRA_CONTENT, content)
+            }
+            val fullScreenPendingIntent = PendingIntent.getActivity(
+                appContext,
+                notificationIdCounter.incrementAndGet(),
+                fullScreenIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+            )
+            builder.setFullScreenIntent(fullScreenPendingIntent, true)
+        }
 
         runCatching {
             NotificationManagerCompat.from(appContext)
-                .notify(notificationIdCounter.incrementAndGet(), notification)
+                .notify(notificationIdCounter.incrementAndGet(), builder.build())
         }
     }
 
     fun shutdown() {
+        fullScreenOverlayManager.dismiss()
+        floatingCapsuleManager.dismiss()
         stopActiveAudio()
         runCatching { tts?.shutdown() }
     }

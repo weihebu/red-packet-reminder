@@ -117,6 +117,7 @@ fun MainScreen(
     postNotificationsGranted: Boolean,
     batteryOptimizationIgnored: Boolean,
     overlayPermissionGranted: Boolean,
+    fullScreenIntentGranted: Boolean,
     availableUpdate: ReleaseInfo?,
     isCheckingUpdate: Boolean,
     snackbarHostState: SnackbarHostState,
@@ -126,6 +127,7 @@ fun MainScreen(
     onRequestPostNotificationPermission: () -> Unit,
     onRequestIgnoreBatteryOptimizations: () -> Unit,
     onRequestOverlayPermission: () -> Unit,
+    onRequestFullScreenIntentPermission: () -> Unit,
     onUpdateSettings: ((ReminderSettings) -> ReminderSettings) -> Unit,
     onPreviewSound: (AlertSoundPreset) -> Unit,
     onTestAlert: () -> Unit,
@@ -191,12 +193,14 @@ fun MainScreen(
                         postNotificationsGranted = postNotificationsGranted,
                         batteryOptimizationIgnored = batteryOptimizationIgnored,
                         overlayPermissionGranted = overlayPermissionGranted,
+                        fullScreenIntentGranted = fullScreenIntentGranted,
                         onRefreshPermissions = onRefreshPermissions,
                         onOpenAppInfo = onOpenAppInfo,
                         onOpenNotificationAccess = onOpenNotificationAccess,
                         onRequestPostNotificationPermission = onRequestPostNotificationPermission,
                         onRequestIgnoreBatteryOptimizations = onRequestIgnoreBatteryOptimizations,
                         onRequestOverlayPermission = onRequestOverlayPermission,
+                        onRequestFullScreenIntentPermission = onRequestFullScreenIntentPermission,
                         onToggleMaster = { enabled ->
                             onUpdateSettings { it.copy(masterEnabled = enabled) }
                         },
@@ -386,12 +390,14 @@ private fun HomeTab(
     postNotificationsGranted: Boolean,
     batteryOptimizationIgnored: Boolean,
     overlayPermissionGranted: Boolean,
+    fullScreenIntentGranted: Boolean,
     onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
     onRequestIgnoreBatteryOptimizations: () -> Unit,
     onRequestOverlayPermission: () -> Unit,
+    onRequestFullScreenIntentPermission: () -> Unit,
     onToggleMaster: (Boolean) -> Unit,
     onTestAlert: () -> Unit,
     onClearHistory: () -> Unit
@@ -430,12 +436,14 @@ private fun HomeTab(
                 postNotificationsGranted = postNotificationsGranted,
                 batteryOptimizationIgnored = batteryOptimizationIgnored,
                 overlayPermissionGranted = overlayPermissionGranted,
+                fullScreenIntentGranted = fullScreenIntentGranted,
                 onRefreshPermissions = onRefreshPermissions,
                 onOpenAppInfo = onOpenAppInfo,
                 onOpenNotificationAccess = onOpenNotificationAccess,
                 onRequestPostNotificationPermission = onRequestPostNotificationPermission,
                 onRequestIgnoreBatteryOptimizations = onRequestIgnoreBatteryOptimizations,
-                onRequestOverlayPermission = onRequestOverlayPermission
+                onRequestOverlayPermission = onRequestOverlayPermission,
+                onRequestFullScreenIntentPermission = onRequestFullScreenIntentPermission
             )
         }
 
@@ -665,12 +673,14 @@ private fun PermissionGlassCard(
     postNotificationsGranted: Boolean,
     batteryOptimizationIgnored: Boolean,
     overlayPermissionGranted: Boolean,
+    fullScreenIntentGranted: Boolean,
     onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
     onRequestIgnoreBatteryOptimizations: () -> Unit,
-    onRequestOverlayPermission: () -> Unit
+    onRequestOverlayPermission: () -> Unit,
+    onRequestFullScreenIntentPermission: () -> Unit
 ) {
     val glass = LocalGlassPalette.current
     val allCoreReady = notificationListenerEnabled && postNotificationsGranted
@@ -748,8 +758,16 @@ private fun PermissionGlassCard(
         )
         GlassDivider()
         PermissionStatusRow(
-            title = "悬浮窗 / 后台直达",
-            subtitle = if (overlayPermissionGranted) "已授权 · 支持悬浮胶囊与直达聊天" else "开启后支持悬浮胶囊与自动跳转聊天",
+            title = "全屏通知（锁屏唤醒）",
+            subtitle = if (fullScreenIntentGranted) "已授权 · 锁屏时可弹出全屏提醒" else "开启后锁屏状态也可亮屏全屏提醒",
+            granted = fullScreenIntentGranted,
+            actionText = "去开启",
+            onAction = onRequestFullScreenIntentPermission
+        )
+        GlassDivider()
+        PermissionStatusRow(
+            title = "悬浮窗 / 亮屏全屏直达",
+            subtitle = if (overlayPermissionGranted) "已授权 · 亮屏全屏与悬浮胶囊可用" else "开启后亮屏可直接弹出全屏毛玻璃页",
             granted = overlayPermissionGranted,
             actionText = "去开启",
             onAction = onRequestOverlayPermission
