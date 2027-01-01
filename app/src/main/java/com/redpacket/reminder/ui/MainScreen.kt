@@ -34,7 +34,9 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.activity.compose.BackHandler
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Add
@@ -138,9 +140,13 @@ fun MainScreen(
     onCheckUpdate: ((ReleaseInfo) -> Unit) -> Unit,
     onOpenBrowserUrl: (String) -> Unit
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
+    var showSettings by remember { mutableStateOf(false) }
     var dialogRelease by remember { mutableStateOf<ReleaseInfo?>(null) }
     val glass = LocalGlassPalette.current
+
+    BackHandler(enabled = showSettings) {
+        showSettings = false
+    }
 
     Box(
         modifier = Modifier
@@ -180,15 +186,17 @@ fun MainScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
+                .navigationBarsPadding()
         ) {
             GlassTopHeader(
-                title = if (selectedTab == 0) "红包雷达" else "设置",
-                subtitle = if (selectedTab == 0) "本地通知守护 · 零延迟强提醒" else "外观 · 跳转方式 · 免打扰 · 提示音",
-                onGearClick = if (selectedTab == 0) onOpenSystemPermissions else null
+                title = if (!showSettings) "红包雷达" else "设置",
+                subtitle = if (!showSettings) "本地通知守护 · 零延迟强提醒" else "外观 · 跳转方式 · 免打扰 · 提示音",
+                onBackClick = if (showSettings) ({ showSettings = false }) else null,
+                onGearClick = if (!showSettings) ({ showSettings = true }) else null
             )
 
             Box(modifier = Modifier.weight(1f)) {
-                if (selectedTab == 0) {
+                if (!showSettings) {
                     HomeTab(
                         settings = settings,
                         history = history,
@@ -229,11 +237,6 @@ fun MainScreen(
                     )
                 }
             }
-
-            GlassBottomNavBar(
-                selectedTab = selectedTab,
-                onSelectTab = { selectedTab = it }
-            )
         }
 
         SnackbarHost(
@@ -241,7 +244,7 @@ fun MainScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .navigationBarsPadding()
-                .padding(bottom = 86.dp)
+                .padding(bottom = 16.dp)
         )
     }
 
@@ -274,6 +277,7 @@ fun MainScreen(
 private fun GlassTopHeader(
     title: String,
     subtitle: String,
+    onBackClick: (() -> Unit)? = null,
     onGearClick: (() -> Unit)? = null
 ) {
     val glass = LocalGlassPalette.current
@@ -284,18 +288,42 @@ private fun GlassTopHeader(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = title,
-                style = MaterialTheme.typography.headlineMedium,
-                color = glass.textPrimary
-            )
-            Spacer(Modifier.height(2.dp))
-            Text(
-                text = subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = glass.textSecondary
-            )
+        Row(
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (onBackClick != null) {
+                Box(
+                    modifier = Modifier
+                        .size(40.dp)
+                        .clip(CircleShape)
+                        .background(glass.miniPillFill)
+                        .border(0.75.dp, glass.miniPillBorder, CircleShape)
+                        .clickable(onClick = onBackClick),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                        contentDescription = "返回",
+                        tint = glass.textPrimary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                Spacer(Modifier.width(12.dp))
+            }
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineMedium,
+                    color = glass.textPrimary
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = glass.textSecondary
+                )
+            }
         }
         if (onGearClick != null) {
             Box(
@@ -309,101 +337,12 @@ private fun GlassTopHeader(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Settings,
-                    contentDescription = "系统权限管理",
+                    contentDescription = "设置",
                     tint = glass.textPrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun GlassBottomNavBar(
-    selectedTab: Int,
-    onSelectTab: (Int) -> Unit
-) {
-    val glass = LocalGlassPalette.current
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(glass.navBarFill)
-            .border(
-                width = 0.75.dp,
-                color = glass.navBarBorder,
-                shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
-            )
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp)
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            GlassNavItem(
-                modifier = Modifier.weight(1f),
-                selected = selectedTab == 0,
-                icon = Icons.Rounded.Radar,
-                label = "雷达",
-                onClick = { onSelectTab(0) }
-            )
-            GlassNavItem(
-                modifier = Modifier.weight(1f),
-                selected = selectedTab == 1,
-                icon = Icons.Rounded.Tune,
-                label = "设置",
-                onClick = { onSelectTab(1) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun GlassNavItem(
-    modifier: Modifier,
-    selected: Boolean,
-    icon: ImageVector,
-    label: String,
-    onClick: () -> Unit
-) {
-    val glass = LocalGlassPalette.current
-    val fill by animateColorAsState(
-        targetValue = if (selected) glass.navPillFill else Color.Transparent,
-        label = "glass_nav_fill"
-    )
-    val border by animateColorAsState(
-        targetValue = if (selected) glass.navPillBorder else Color.Transparent,
-        label = "glass_nav_border"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) glass.textPrimary else glass.textSecondary,
-        label = "glass_nav_fg"
-    )
-
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
-            .background(fill)
-            .border(1.dp, border, RoundedCornerShape(22.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 11.dp),
-        horizontalArrangement = Arrangement.Center,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = label,
-            tint = contentColor,
-            modifier = Modifier.size(20.dp)
-        )
-        Spacer(Modifier.width(8.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            color = contentColor
-        )
     }
 }
 
