@@ -98,6 +98,9 @@ class MainActivity : ComponentActivity() {
                 var fullScreenIntentGranted by remember {
                     mutableStateOf(canUseFullScreenIntent())
                 }
+                var backgroundStartAllowed by remember {
+                    mutableStateOf(com.redpacket.reminder.alert.XiaomiPermissionHelper.isBackgroundStartAllowed(this))
+                }
                 var availableUpdate by remember { mutableStateOf<ReleaseInfo?>(null) }
                 var isCheckingUpdate by remember { mutableStateOf(false) }
 
@@ -110,6 +113,7 @@ class MainActivity : ComponentActivity() {
                     batteryOptimizationIgnored = isIgnoringBatteryOptimizations()
                     overlayPermissionGranted = Settings.canDrawOverlays(this)
                     fullScreenIntentGranted = canUseFullScreenIntent()
+                    backgroundStartAllowed = com.redpacket.reminder.alert.XiaomiPermissionHelper.isBackgroundStartAllowed(this)
                 }
                 onPermissionRefresh = refreshPermissions
 
@@ -143,6 +147,7 @@ class MainActivity : ComponentActivity() {
                     batteryOptimizationIgnored = batteryOptimizationIgnored,
                     overlayPermissionGranted = overlayPermissionGranted,
                     fullScreenIntentGranted = fullScreenIntentGranted,
+                    backgroundStartAllowed = backgroundStartAllowed,
                     availableUpdate = availableUpdate,
                     isCheckingUpdate = isCheckingUpdate,
                     snackbarHostState = snackbarHostState,
@@ -164,6 +169,9 @@ class MainActivity : ComponentActivity() {
                                 Uri.fromParts("package", packageName, null)
                             )
                         )
+                    },
+                    onOpenSystemPermissions = {
+                        com.redpacket.reminder.alert.XiaomiPermissionHelper.openPermissionSettings(this)
                     },
                     onOpenNotificationAccess = {
                         startActivity(Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS))
@@ -194,14 +202,7 @@ class MainActivity : ComponentActivity() {
                                 )
                             )
                         }.onFailure {
-                            runCatching {
-                                startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.fromParts("package", packageName, null)
-                                    )
-                                )
-                            }
+                            com.redpacket.reminder.alert.XiaomiPermissionHelper.openPermissionSettings(this)
                         }
                     },
                     onRequestFullScreenIntentPermission = {
@@ -214,22 +215,10 @@ class MainActivity : ComponentActivity() {
                                     )
                                 )
                             } else {
-                                startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.fromParts("package", packageName, null)
-                                    )
-                                )
+                                com.redpacket.reminder.alert.XiaomiPermissionHelper.openPermissionSettings(this)
                             }
                         }.onFailure {
-                            runCatching {
-                                startActivity(
-                                    Intent(
-                                        Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                                        Uri.fromParts("package", packageName, null)
-                                    )
-                                )
-                            }
+                            com.redpacket.reminder.alert.XiaomiPermissionHelper.openPermissionSettings(this)
                         }
                     },
                     onUpdateSettings = { transform ->

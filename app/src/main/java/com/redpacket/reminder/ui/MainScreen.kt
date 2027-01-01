@@ -50,6 +50,7 @@ import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Radar
 import androidx.compose.material.icons.rounded.RecordVoiceOver
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
@@ -118,11 +119,13 @@ fun MainScreen(
     batteryOptimizationIgnored: Boolean,
     overlayPermissionGranted: Boolean,
     fullScreenIntentGranted: Boolean,
+    backgroundStartAllowed: Boolean,
     availableUpdate: ReleaseInfo?,
     isCheckingUpdate: Boolean,
     snackbarHostState: SnackbarHostState,
     onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
+    onOpenSystemPermissions: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
     onRequestIgnoreBatteryOptimizations: () -> Unit,
@@ -180,7 +183,8 @@ fun MainScreen(
         ) {
             GlassTopHeader(
                 title = if (selectedTab == 0) "红包雷达" else "设置",
-                subtitle = if (selectedTab == 0) "本地通知守护 · 零延迟强提醒" else "外观 · 直达模式 · 提示音 · 更新"
+                subtitle = if (selectedTab == 0) "本地通知守护 · 零延迟强提醒" else "外观 · 跳转方式 · 免打扰 · 提示音",
+                onGearClick = if (selectedTab == 0) onOpenSystemPermissions else null
             )
 
             Box(modifier = Modifier.weight(1f)) {
@@ -194,8 +198,10 @@ fun MainScreen(
                         batteryOptimizationIgnored = batteryOptimizationIgnored,
                         overlayPermissionGranted = overlayPermissionGranted,
                         fullScreenIntentGranted = fullScreenIntentGranted,
+                        backgroundStartAllowed = backgroundStartAllowed,
                         onRefreshPermissions = onRefreshPermissions,
                         onOpenAppInfo = onOpenAppInfo,
+                        onOpenSystemPermissions = onOpenSystemPermissions,
                         onOpenNotificationAccess = onOpenNotificationAccess,
                         onRequestPostNotificationPermission = onRequestPostNotificationPermission,
                         onRequestIgnoreBatteryOptimizations = onRequestIgnoreBatteryOptimizations,
@@ -211,11 +217,8 @@ fun MainScreen(
                     SettingsTab(
                         currentVersionName = currentVersionName,
                         settings = settings,
-                        overlayPermissionGranted = overlayPermissionGranted,
                         availableUpdate = availableUpdate,
                         isCheckingUpdate = isCheckingUpdate,
-                        onOpenAppInfo = onOpenAppInfo,
-                        onRequestOverlayPermission = onRequestOverlayPermission,
                         onUpdateSettings = onUpdateSettings,
                         onPreviewSound = onPreviewSound,
                         onCheckUpdate = {
@@ -270,25 +273,48 @@ fun MainScreen(
 @Composable
 private fun GlassTopHeader(
     title: String,
-    subtitle: String
+    subtitle: String,
+    onGearClick: (() -> Unit)? = null
 ) {
     val glass = LocalGlassPalette.current
-    Column(
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 14.dp)
+            .padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineMedium,
-            color = glass.textPrimary
-        )
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = subtitle,
-            style = MaterialTheme.typography.bodySmall,
-            color = glass.textSecondary
-        )
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.headlineMedium,
+                color = glass.textPrimary
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = glass.textSecondary
+            )
+        }
+        if (onGearClick != null) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(CircleShape)
+                    .background(glass.miniPillFill)
+                    .border(0.75.dp, glass.miniPillBorder, CircleShape)
+                    .clickable(onClick = onGearClick),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Settings,
+                    contentDescription = "系统权限管理",
+                    tint = glass.textPrimary,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
     }
 }
 
@@ -391,8 +417,10 @@ private fun HomeTab(
     batteryOptimizationIgnored: Boolean,
     overlayPermissionGranted: Boolean,
     fullScreenIntentGranted: Boolean,
+    backgroundStartAllowed: Boolean,
     onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
+    onOpenSystemPermissions: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
     onRequestIgnoreBatteryOptimizations: () -> Unit,
@@ -437,8 +465,10 @@ private fun HomeTab(
                 batteryOptimizationIgnored = batteryOptimizationIgnored,
                 overlayPermissionGranted = overlayPermissionGranted,
                 fullScreenIntentGranted = fullScreenIntentGranted,
+                backgroundStartAllowed = backgroundStartAllowed,
                 onRefreshPermissions = onRefreshPermissions,
                 onOpenAppInfo = onOpenAppInfo,
+                onOpenSystemPermissions = onOpenSystemPermissions,
                 onOpenNotificationAccess = onOpenNotificationAccess,
                 onRequestPostNotificationPermission = onRequestPostNotificationPermission,
                 onRequestIgnoreBatteryOptimizations = onRequestIgnoreBatteryOptimizations,
@@ -674,8 +704,10 @@ private fun PermissionGlassCard(
     batteryOptimizationIgnored: Boolean,
     overlayPermissionGranted: Boolean,
     fullScreenIntentGranted: Boolean,
+    backgroundStartAllowed: Boolean,
     onRefreshPermissions: () -> Unit,
     onOpenAppInfo: () -> Unit,
+    onOpenSystemPermissions: () -> Unit,
     onOpenNotificationAccess: () -> Unit,
     onRequestPostNotificationPermission: () -> Unit,
     onRequestIgnoreBatteryOptimizations: () -> Unit,
@@ -758,6 +790,14 @@ private fun PermissionGlassCard(
         )
         GlassDivider()
         PermissionStatusRow(
+            title = "后台弹出界面（亮屏直跳）",
+            subtitle = if (backgroundStartAllowed) "已授权 · 亮屏可直接跳转聊天框" else "开启后刷抖音/视频时可直接切进微信聊天",
+            granted = backgroundStartAllowed,
+            actionText = "去开启",
+            onAction = onOpenSystemPermissions
+        )
+        GlassDivider()
+        PermissionStatusRow(
             title = "全屏通知（锁屏唤醒）",
             subtitle = if (fullScreenIntentGranted) "已授权 · 锁屏时可弹出全屏提醒" else "开启后锁屏状态也可亮屏全屏提醒",
             granted = fullScreenIntentGranted,
@@ -766,8 +806,8 @@ private fun PermissionGlassCard(
         )
         GlassDivider()
         PermissionStatusRow(
-            title = "悬浮窗 / 亮屏全屏直达",
-            subtitle = if (overlayPermissionGranted) "已授权 · 亮屏全屏与悬浮胶囊可用" else "开启后亮屏可直接弹出全屏毛玻璃页",
+            title = "悬浮窗（胶囊直达）",
+            subtitle = if (overlayPermissionGranted) "已授权 · 可弹出可滑动取消的悬浮胶囊" else "开启后支持悬浮胶囊直达与自动跳转兜底",
             granted = overlayPermissionGranted,
             actionText = "去开启",
             onAction = onRequestOverlayPermission
@@ -1127,11 +1167,8 @@ private fun HistoryRow(record: RedPacketRecord) {
 private fun SettingsTab(
     currentVersionName: String,
     settings: ReminderSettings,
-    overlayPermissionGranted: Boolean,
     availableUpdate: ReleaseInfo?,
     isCheckingUpdate: Boolean,
-    onOpenAppInfo: () -> Unit,
-    onRequestOverlayPermission: () -> Unit,
     onUpdateSettings: ((ReminderSettings) -> ReminderSettings) -> Unit,
     onPreviewSound: (AlertSoundPreset) -> Unit,
     onCheckUpdate: () -> Unit
@@ -1139,6 +1176,7 @@ private fun SettingsTab(
     val glass = LocalGlassPalette.current
     var editingTriggerKeywords by remember { mutableStateOf(false) }
     var editingIgnoreKeywords by remember { mutableStateOf(false) }
+    var editingQuietHourTarget by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -1186,9 +1224,9 @@ private fun SettingsTab(
             }
         }
 
-        // 2. Direct Jump Mode (3-way selection, default AUTO_JUMP)
+        // 2. Direct Jump Mode (2-way selection: Floating Capsule / Smart Direct)
         item {
-            SettingsGlassGroup(title = "精准直达对应聊天") {
+            SettingsGlassGroup(title = "跳转方式") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     DirectJumpMode.entries.forEach { mode ->
                         val selected = settings.directJumpMode == mode
@@ -1236,48 +1274,118 @@ private fun SettingsTab(
                             }
                         }
                     }
+                }
+            }
+        }
 
-                    if (settings.directJumpMode != DirectJumpMode.NOTIFY_ONLY) {
-                        Spacer(Modifier.height(2.dp))
-                        Column(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .clip(RoundedCornerShape(14.dp))
-                                .background(glass.miniPillFill)
-                                .border(0.75.dp, glass.miniPillBorder, RoundedCornerShape(14.dp))
-                                .padding(10.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            Text(
-                                text = if (overlayPermissionGranted) {
-                                    "悬浮窗已授权。小米澎湃 OS 建议在「应用信息 → 权限管理」中同时开启「后台弹出界面」，确保自动跳转不被拦截。"
-                                } else {
-                                    "当前悬浮窗未授权，请先开启悬浮窗；小米澎湃 OS 建议同时开启「后台弹出界面」。"
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = glass.textSecondary
-                            )
+        // 3. Quiet Hours (swapped with Check Update; modal iOS wheel picker on tap)
+        item {
+            SettingsGlassGroup(title = "免打扰时段") {
+                IconToggleRow(
+                    icon = Icons.Rounded.Bedtime,
+                    iconTint = Color(0xFFA78BFA),
+                    title = "开启免打扰",
+                    subtitle = "设定时段内暂停响铃、震动与播报",
+                    checked = settings.quietHoursEnabled,
+                    onCheckedChange = { enabled ->
+                        onUpdateSettings { it.copy(quietHoursEnabled = enabled) }
+                    }
+                )
+                if (settings.quietHoursEnabled) {
+                    Spacer(Modifier.height(10.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        QuietTimePill(
+                            modifier = Modifier.weight(1f),
+                            label = "开始时间",
+                            hour = settings.quietStartHour,
+                            onClick = { editingQuietHourTarget = "start" }
+                        )
+                        QuietTimePill(
+                            modifier = Modifier.weight(1f),
+                            label = "结束时间",
+                            hour = settings.quietEndHour,
+                            onClick = { editingQuietHourTarget = "end" }
+                        )
+                    }
+                }
+            }
+        }
+
+        // 4. Built-in Alert Sounds section (tap any tone to select & immediately audition!)
+        item {
+            SettingsGlassGroup(title = "提示音设置") {
+                IconToggleRow(
+                    icon = Icons.AutoMirrored.Rounded.VolumeUp,
+                    iconTint = glass.accent,
+                    title = "开启提示音",
+                    subtitle = "当前：${settings.alertSoundPreset.displayName}（点击下方音色试听）",
+                    checked = settings.soundEnabled,
+                    onCheckedChange = { enabled ->
+                        onUpdateSettings { it.copy(soundEnabled = enabled) }
+                    }
+                )
+                if (settings.soundEnabled) {
+                    GlassDivider()
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AlertSoundPreset.entries.forEach { preset ->
+                            val selected = settings.alertSoundPreset == preset
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(
+                                        if (selected) glass.accent.copy(alpha = 0.16f)
+                                        else glass.miniPillFill
+                                    )
+                                    .border(
+                                        width = 1.dp,
+                                        color = if (selected) glass.accent.copy(alpha = 0.55f)
+                                        else glass.miniPillBorder,
+                                        shape = RoundedCornerShape(14.dp)
+                                    )
+                                    .clickable {
+                                        onUpdateSettings { it.copy(alertSoundId = preset.id) }
+                                        onPreviewSound(preset)
+                                    }
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
                             ) {
-                                if (!overlayPermissionGranted) {
-                                    FilledTonalButton(
-                                        onClick = onRequestOverlayPermission,
-                                        modifier = Modifier.weight(1f),
-                                        shape = RoundedCornerShape(12.dp),
-                                        contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                                    ) {
-                                        Text("开启悬浮窗", maxLines = 1)
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.weight(1f)
+                                ) {
+                                    Icon(
+                                        imageVector = if (selected) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
+                                        contentDescription = null,
+                                        tint = if (selected) glass.accent else glass.textSecondary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Spacer(Modifier.width(10.dp))
+                                    Column {
+                                        Text(
+                                            text = preset.displayName,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                                            color = glass.textPrimary
+                                        )
+                                        Text(
+                                            text = preset.subtitle,
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = glass.textSecondary
+                                        )
                                     }
                                 }
-                                OutlinedButton(
-                                    onClick = onOpenAppInfo,
-                                    modifier = Modifier.weight(1f),
-                                    shape = RoundedCornerShape(12.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
-                                ) {
-                                    Text("后台弹出设置", maxLines = 1)
+                                if (selected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = "已选中",
+                                        tint = glass.accent,
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
                             }
                         }
@@ -1286,7 +1394,124 @@ private fun SettingsTab(
             }
         }
 
-        // 3. Update section (ONLY place showing red dot!)
+        // 5. Other Alert Channels
+        item {
+            SettingsGlassGroup(title = "提醒方式") {
+                IconToggleRow(
+                    icon = Icons.Rounded.Vibration,
+                    iconTint = glass.warmGold,
+                    title = "三段节奏强震动",
+                    subtitle = "静音放口袋也能明显感知",
+                    checked = settings.vibrationEnabled,
+                    onCheckedChange = { enabled -> onUpdateSettings { it.copy(vibrationEnabled = enabled) } }
+                )
+                GlassDivider()
+                IconToggleRow(
+                    icon = Icons.Rounded.RecordVoiceOver,
+                    iconTint = glass.activeGreen,
+                    title = "中文语音播报（TTS）",
+                    subtitle = "播报“来红包了，来自某某”",
+                    checked = settings.ttsEnabled,
+                    onCheckedChange = { enabled -> onUpdateSettings { it.copy(ttsEnabled = enabled) } }
+                )
+                GlassDivider()
+                IconToggleRow(
+                    icon = Icons.Rounded.NotificationsActive,
+                    iconTint = glass.accent,
+                    title = "顶部悬浮提醒通知",
+                    subtitle = "点击通知直达原聊天窗口",
+                    checked = settings.bannerEnabled,
+                    onCheckedChange = { enabled -> onUpdateSettings { it.copy(bannerEnabled = enabled) } }
+                )
+            }
+        }
+
+        // 6. Monitored Apps
+        item {
+            SettingsGlassGroup(title = "监听应用") {
+                MonitoredApp.entries.forEachIndexed { index, app ->
+                    val checked = app.packageName in settings.enabledPackages
+                    val brandColor = glassAppColor(app.packageName)
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .clip(RoundedCornerShape(11.dp))
+                                    .background(brandColor.copy(alpha = 0.16f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = app.displayName.take(1),
+                                    color = brandColor,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Column {
+                                Text(
+                                    text = app.displayName,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    color = glass.textPrimary
+                                )
+                                Text(
+                                    text = app.packageName,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = glass.textSecondary
+                                )
+                            }
+                        }
+                        Switch(
+                            checked = checked,
+                            onCheckedChange = { isChecked ->
+                                onUpdateSettings { current ->
+                                    val next = current.enabledPackages.toMutableSet()
+                                    if (isChecked) next.add(app.packageName) else next.remove(app.packageName)
+                                    current.copy(enabledPackages = next)
+                                }
+                            }
+                        )
+                    }
+                    if (index < MonitoredApp.entries.lastIndex) {
+                        GlassDivider()
+                    }
+                }
+            }
+        }
+
+        // 7. Keywords
+        item {
+            SettingsGlassGroup(title = "关键词规则") {
+                KeywordChipsBlock(
+                    title = "触发关键词",
+                    keywords = settings.triggerKeywords,
+                    onEdit = { editingTriggerKeywords = true },
+                    onRemove = { target ->
+                        onUpdateSettings { it.copy(triggerKeywords = it.triggerKeywords - target) }
+                    }
+                )
+                GlassDivider()
+                KeywordChipsBlock(
+                    title = "忽略关键词（黑名单 / 屏蔽群名）",
+                    keywords = settings.ignoreKeywords,
+                    onEdit = { editingIgnoreKeywords = true },
+                    onRemove = { target ->
+                        onUpdateSettings { it.copy(ignoreKeywords = it.ignoreKeywords - target) }
+                    }
+                )
+            }
+        }
+
+        // 8. Update section (at the VERY BOTTOM — ONLY place showing red dot!)
         item {
             SettingsGlassGroup(title = "版本与更新") {
                 Row(
@@ -1370,243 +1595,6 @@ private fun SettingsTab(
             }
         }
 
-        // 2. Built-in Alert Sounds section (tap any tone to select & immediately audition!)
-        item {
-            SettingsGlassGroup(title = "提示音设置") {
-                IconToggleRow(
-                    icon = Icons.AutoMirrored.Rounded.VolumeUp,
-                    iconTint = glass.accent,
-                    title = "开启提示音",
-                    subtitle = "当前：${settings.alertSoundPreset.displayName}（点击下方音色试听）",
-                    checked = settings.soundEnabled,
-                    onCheckedChange = { enabled ->
-                        onUpdateSettings { it.copy(soundEnabled = enabled) }
-                    }
-                )
-                if (settings.soundEnabled) {
-                    GlassDivider()
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        AlertSoundPreset.entries.forEach { preset ->
-                            val selected = settings.alertSoundPreset == preset
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .background(
-                                        if (selected) glass.accent.copy(alpha = 0.16f)
-                                        else glass.miniPillFill
-                                    )
-                                    .border(
-                                        width = 1.dp,
-                                        color = if (selected) glass.accent.copy(alpha = 0.55f)
-                                        else glass.miniPillBorder,
-                                        shape = RoundedCornerShape(14.dp)
-                                    )
-                                    .clickable {
-                                        onUpdateSettings { it.copy(alertSoundId = preset.id) }
-                                        onPreviewSound(preset)
-                                    }
-                                    .padding(horizontal = 12.dp, vertical = 10.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.SpaceBetween
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = if (selected) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
-                                        contentDescription = null,
-                                        tint = if (selected) glass.accent else glass.textSecondary,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Column {
-                                        Text(
-                                            text = preset.displayName,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = glass.textPrimary
-                                        )
-                                        Text(
-                                            text = preset.subtitle,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = glass.textSecondary
-                                        )
-                                    }
-                                }
-                                if (selected) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Check,
-                                        contentDescription = "已选中",
-                                        tint = glass.accent,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // 3. Other Alert Channels
-        item {
-            SettingsGlassGroup(title = "提醒方式") {
-                IconToggleRow(
-                    icon = Icons.Rounded.Vibration,
-                    iconTint = glass.warmGold,
-                    title = "三段节奏强震动",
-                    subtitle = "静音放口袋也能明显感知",
-                    checked = settings.vibrationEnabled,
-                    onCheckedChange = { enabled -> onUpdateSettings { it.copy(vibrationEnabled = enabled) } }
-                )
-                GlassDivider()
-                IconToggleRow(
-                    icon = Icons.Rounded.RecordVoiceOver,
-                    iconTint = glass.activeGreen,
-                    title = "中文语音播报（TTS）",
-                    subtitle = "播报“来红包了，来自某某”",
-                    checked = settings.ttsEnabled,
-                    onCheckedChange = { enabled -> onUpdateSettings { it.copy(ttsEnabled = enabled) } }
-                )
-                GlassDivider()
-                IconToggleRow(
-                    icon = Icons.Rounded.NotificationsActive,
-                    iconTint = glass.accent,
-                    title = "顶部悬浮提醒通知",
-                    subtitle = "点击通知直达原聊天窗口",
-                    checked = settings.bannerEnabled,
-                    onCheckedChange = { enabled -> onUpdateSettings { it.copy(bannerEnabled = enabled) } }
-                )
-            }
-        }
-
-        // 4. Monitored Apps
-        item {
-            SettingsGlassGroup(title = "监听应用") {
-                MonitoredApp.entries.forEachIndexed { index, app ->
-                    val checked = app.packageName in settings.enabledPackages
-                    val brandColor = glassAppColor(app.packageName)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(RoundedCornerShape(11.dp))
-                                    .background(brandColor.copy(alpha = 0.16f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = app.displayName.take(1),
-                                    color = brandColor,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text(
-                                    text = app.displayName,
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = glass.textPrimary
-                                )
-                                Text(
-                                    text = app.packageName,
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = glass.textSecondary
-                                )
-                            }
-                        }
-                        Switch(
-                            checked = checked,
-                            onCheckedChange = { isChecked ->
-                                onUpdateSettings { current ->
-                                    val next = current.enabledPackages.toMutableSet()
-                                    if (isChecked) next.add(app.packageName) else next.remove(app.packageName)
-                                    current.copy(enabledPackages = next)
-                                }
-                            }
-                        )
-                    }
-                    if (index < MonitoredApp.entries.lastIndex) {
-                        GlassDivider()
-                    }
-                }
-            }
-        }
-
-        // 5. Keywords
-        item {
-            SettingsGlassGroup(title = "关键词规则") {
-                KeywordChipsBlock(
-                    title = "触发关键词",
-                    keywords = settings.triggerKeywords,
-                    onEdit = { editingTriggerKeywords = true },
-                    onRemove = { target ->
-                        onUpdateSettings { it.copy(triggerKeywords = it.triggerKeywords - target) }
-                    }
-                )
-                GlassDivider()
-                KeywordChipsBlock(
-                    title = "忽略关键词（黑名单 / 屏蔽群名）",
-                    keywords = settings.ignoreKeywords,
-                    onEdit = { editingIgnoreKeywords = true },
-                    onRemove = { target ->
-                        onUpdateSettings { it.copy(ignoreKeywords = it.ignoreKeywords - target) }
-                    }
-                )
-            }
-        }
-
-        // 6. Quiet Hours
-        item {
-            SettingsGlassGroup(title = "免打扰时段") {
-                IconToggleRow(
-                    icon = Icons.Rounded.Bedtime,
-                    iconTint = Color(0xFFA78BFA),
-                    title = "开启免打扰",
-                    subtitle = "设定时段内暂停响铃、震动与播报",
-                    checked = settings.quietHoursEnabled,
-                    onCheckedChange = { enabled ->
-                        onUpdateSettings { it.copy(quietHoursEnabled = enabled) }
-                    }
-                )
-                if (settings.quietHoursEnabled) {
-                    Spacer(Modifier.height(12.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        com.redpacket.reminder.ui.components.IosHourWheelPicker(
-                            modifier = Modifier.weight(1f),
-                            label = "开始时间",
-                            hour = settings.quietStartHour,
-                            onHourChange = { hour ->
-                                onUpdateSettings { it.copy(quietStartHour = hour) }
-                            }
-                        )
-                        com.redpacket.reminder.ui.components.IosHourWheelPicker(
-                            modifier = Modifier.weight(1f),
-                            label = "结束时间",
-                            hour = settings.quietEndHour,
-                            onHourChange = { hour ->
-                                onUpdateSettings { it.copy(quietEndHour = hour) }
-                            }
-                        )
-                    }
-                }
-            }
-        }
-
         item { Spacer(Modifier.height(8.dp)) }
     }
 
@@ -1635,6 +1623,116 @@ private fun SettingsTab(
             }
         )
     }
+
+    editingQuietHourTarget?.let { target ->
+        val isStart = target == "start"
+        val initialHour = if (isStart) settings.quietStartHour else settings.quietEndHour
+        QuietHourPickerDialog(
+            title = if (isStart) "选择免打扰开始时间" else "选择免打扰结束时间",
+            label = if (isStart) "开始时间" else "结束时间",
+            initialHour = initialHour,
+            onDismiss = { editingQuietHourTarget = null },
+            onConfirm = { chosenHour ->
+                onUpdateSettings { current ->
+                    if (isStart) current.copy(quietStartHour = chosenHour)
+                    else current.copy(quietEndHour = chosenHour)
+                }
+                editingQuietHourTarget = null
+            }
+        )
+    }
+}
+
+@Composable
+private fun QuietTimePill(
+    label: String,
+    hour: Int,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val glass = LocalGlassPalette.current
+    Row(
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(glass.miniPillFill)
+            .border(1.dp, glass.miniPillBorder, RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            Text(
+                text = label,
+                style = MaterialTheme.typography.bodySmall,
+                color = glass.textSecondary
+            )
+            Spacer(Modifier.height(2.dp))
+            Text(
+                text = String.format(Locale.CHINA, "%02d:00", hour.coerceIn(0, 23)),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = glass.textPrimary
+            )
+        }
+        Icon(
+            imageVector = Icons.Rounded.Schedule,
+            contentDescription = null,
+            tint = glass.accent,
+            modifier = Modifier.size(18.dp)
+        )
+    }
+}
+
+@Composable
+private fun QuietHourPickerDialog(
+    title: String,
+    label: String,
+    initialHour: Int,
+    onDismiss: () -> Unit,
+    onConfirm: (Int) -> Unit
+) {
+    var selectedHour by remember(initialHour) { mutableStateOf(initialHour.coerceIn(0, 23)) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        shape = RoundedCornerShape(28.dp),
+        title = {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold
+            )
+        },
+        text = {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                com.redpacket.reminder.ui.components.IosHourWheelPicker(
+                    modifier = Modifier.fillMaxWidth(0.75f),
+                    label = label,
+                    hour = selectedHour,
+                    onHourChange = { selectedHour = it }
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                onClick = { onConfirm(selectedHour) },
+                shape = RoundedCornerShape(14.dp)
+            ) {
+                Text("确定")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("取消")
+            }
+        }
+    )
 }
 
 @Composable

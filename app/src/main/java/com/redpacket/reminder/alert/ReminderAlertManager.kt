@@ -101,18 +101,32 @@ class ReminderAlertManager(context: Context) {
             speak("来红包了，来自$sender")
         }
 
-        val useFullScreenIntent = settings.directJumpMode == DirectJumpMode.FULL_SCREEN_ALERT
-        if (settings.bannerEnabled || useFullScreenIntent) {
+        val powerManager = appContext.getSystemService(PowerManager::class.java)
+        val keyguardManager = appContext.getSystemService(KeyguardManager::class.java)
+        val isScreenUnlocked = (powerManager?.isInteractive == true) &&
+            (keyguardManager?.isKeyguardLocked != true)
+
+        val attachFullScreenIntent =
+            settings.directJumpMode == DirectJumpMode.SMART_DIRECT && !isScreenUnlocked
+
+        if (settings.bannerEnabled || attachFullScreenIntent) {
             postHighPriorityNotification(
                 appName = appName,
                 title = title,
                 content = content,
                 originalIntent = contentIntent,
-                attachFullScreenIntent = useFullScreenIntent
+                attachFullScreenIntent = attachFullScreenIntent
             )
         }
 
-        handleDirectJump(appName, title, content, settings, contentIntent)
+        handleDirectJump(
+            appName = appName,
+            title = title,
+            content = content,
+            settings = settings,
+            contentIntent = contentIntent,
+            isScreenUnlocked = isScreenUnlocked
+        )
     }
 
     private fun handleDirectJump(
@@ -120,58 +134,40 @@ class ReminderAlertManager(context: Context) {
         title: String,
         content: String,
         settings: ReminderSettings,
-        contentIntent: PendingIntent?
+        contentIntent: PendingIntent?,
+        isScreenUnlocked: Boolean
     ) {
-        val powerManager = appContext.getSystemService(PowerManager::class.java)
-        val keyguardManager = appContext.getSystemService(KeyguardManager::class.java)
-        val isScreenUnlocked = (powerManager?.isInteractive == true) &&
-            (keyguardManager?.isKeyguardLocked != true)
-
         when (settings.directJumpMode) {
-            DirectJumpMode.NOTIFY_ONLY -> Unit
             DirectJumpMode.FLOATING_CAPSULE -> {
                 floatingCapsuleManager.show(
                     appName = appName,
                     title = title,
                     content = content,
-                    contentIntent = contentIntent
+                    contentIntent = contentIntent,
+                    onStopFeedback = { stopAllFeedback() }
                 )
             }
-            DirectJumpMode.FULL_SCREEN_ALERT -> {
+            DirectJumpMode.SMART_DIRECT -> {
                 if (isScreenUnlocked) {
-                    val shownOverlay = fullScreenOverlayManager.show(
-                        appName = appName,
-                        title = title,
-                        content = content,
-                        themeMode = settings.themeMode,
-                        contentIntent = contentIntent,
-                        onStopFeedback = { stopAllFeedback() }
-                    )
-                    if (!shownOverlay) {
-                        launchFullScreenActivity(appName, title, content)
+                    val canAutoJump = contentIntent != null &&
+                        XiaomiPermissionHelper.isBackgroundStartAllowed(appContext)
+                    val jumped = if (canAutoJump && contentIntent != null) {
+                        FloatingCapsuleManager.sendPendingIntentSafely(contentIntent)
+                    } else {
+                        false
                     }
-                }
-                // When screen is locked/off, setFullScreenIntent on the notification wakes & shows FullScreenAlertActivity
-            }
-            DirectJumpMode.AUTO_JUMP -> {
-                if (contentIntent != null && isScreenUnlocked) {
-                    val jumped = FloatingCapsuleManager.sendPendingIntentSafely(contentIntent)
+                    // If auto-jump wasn't possible (e.g. test button or background-start off), fall back to swipeable capsule
                     if (!jumped) {
                         floatingCapsuleManager.show(
                             appName = appName,
                             title = title,
                             content = content,
-                            contentIntent = contentIntent
+                            contentIntent = contentIntent,
+                            onStopFeedback = { stopAllFeedback() }
                         )
                     }
-                } else if (contentIntent != null) {
-                    floatingCapsuleManager.show(
-                        appName = appName,
-                        title = title,
-                        content = content,
-                        contentIntent = contentIntent
-                    )
                 }
+                // When screen is locked/off, setFullScreenIntent on the notification wakes & opens FullScreenAlertActivity
             }
         }
     }
