@@ -53,6 +53,12 @@ class ReminderRepository(context: Context) {
             ?.filter { it.isNotEmpty() }
             ?: ReminderSettings.DEFAULT_IGNORE_KEYWORDS
 
+        val whitelistGroups = prefs.getString(KEY_WHITELIST_GROUPS, null)
+            ?.split(KEYWORD_DELIMITER)
+            ?.map { it.trim() }
+            ?.filter { it.isNotEmpty() }
+            ?: emptyList()
+
         val proxyPrefix = prefs.getString(KEY_DOWNLOAD_PROXY, null)
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
@@ -73,6 +79,8 @@ class ReminderRepository(context: Context) {
             enabledPackages = enabledPackages,
             triggerKeywords = triggerKeywords,
             ignoreKeywords = ignoreKeywords,
+            whitelistOnlyEnabled = prefs.getBoolean(KEY_WHITELIST_ONLY_ENABLED, false),
+            whitelistGroups = whitelistGroups,
             soundEnabled = prefs.getBoolean(KEY_SOUND_ENABLED, true),
             alertSoundId = alertSoundId,
             vibrationEnabled = prefs.getBoolean(KEY_VIBRATION_ENABLED, true),
@@ -93,6 +101,8 @@ class ReminderRepository(context: Context) {
             .putStringSet(KEY_ENABLED_PACKAGES, settings.enabledPackages)
             .putString(KEY_TRIGGER_KEYWORDS, settings.triggerKeywords.joinToString(KEYWORD_DELIMITER))
             .putString(KEY_IGNORE_KEYWORDS, settings.ignoreKeywords.joinToString(KEYWORD_DELIMITER))
+            .putBoolean(KEY_WHITELIST_ONLY_ENABLED, settings.whitelistOnlyEnabled)
+            .putString(KEY_WHITELIST_GROUPS, settings.whitelistGroups.joinToString(KEYWORD_DELIMITER))
             .putBoolean(KEY_SOUND_ENABLED, settings.soundEnabled)
             .putString(KEY_ALERT_SOUND_ID, settings.alertSoundId)
             .putBoolean(KEY_VIBRATION_ENABLED, settings.vibrationEnabled)
@@ -154,6 +164,8 @@ class ReminderRepository(context: Context) {
         private const val KEY_ENABLED_PACKAGES = "enabled_packages"
         private const val KEY_TRIGGER_KEYWORDS = "trigger_keywords"
         private const val KEY_IGNORE_KEYWORDS = "ignore_keywords"
+        private const val KEY_WHITELIST_ONLY_ENABLED = "whitelist_only_enabled"
+        private const val KEY_WHITELIST_GROUPS = "whitelist_groups"
         private const val KEY_SOUND_ENABLED = "sound_enabled"
         private const val KEY_ALERT_SOUND_ID = "alert_sound_id"
         private const val KEY_VIBRATION_ENABLED = "vibration_enabled"

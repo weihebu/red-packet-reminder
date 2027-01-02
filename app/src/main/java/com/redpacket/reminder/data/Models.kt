@@ -79,6 +79,8 @@ data class ReminderSettings(
     val enabledPackages: Set<String> = MonitoredApp.defaultPackages(),
     val triggerKeywords: List<String> = DEFAULT_TRIGGER_KEYWORDS,
     val ignoreKeywords: List<String> = DEFAULT_IGNORE_KEYWORDS,
+    val whitelistOnlyEnabled: Boolean = false,
+    val whitelistGroups: List<String> = emptyList(),
     val soundEnabled: Boolean = true,
     val alertSoundId: String = AlertSoundPreset.COIN_CHIME.id,
     val vibrationEnabled: Boolean = true,

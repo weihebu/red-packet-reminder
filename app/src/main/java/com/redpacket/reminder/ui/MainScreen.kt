@@ -225,6 +225,7 @@ fun MainScreen(
                     SettingsTab(
                         currentVersionName = currentVersionName,
                         settings = settings,
+                        history = history,
                         availableUpdate = availableUpdate,
                         isCheckingUpdate = isCheckingUpdate,
                         onUpdateSettings = onUpdateSettings,
@@ -1106,6 +1107,7 @@ private fun HistoryRow(record: RedPacketRecord) {
 private fun SettingsTab(
     currentVersionName: String,
     settings: ReminderSettings,
+    history: List<RedPacketRecord>,
     availableUpdate: ReleaseInfo?,
     isCheckingUpdate: Boolean,
     onUpdateSettings: ((ReminderSettings) -> ReminderSettings) -> Unit,
@@ -1115,6 +1117,7 @@ private fun SettingsTab(
     val glass = LocalGlassPalette.current
     var editingTriggerKeywords by remember { mutableStateOf(false) }
     var editingIgnoreKeywords by remember { mutableStateOf(false) }
+    var editingWhitelistGroups by remember { mutableStateOf(false) }
     var editingQuietHourTarget by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
@@ -1427,9 +1430,39 @@ private fun SettingsTab(
             }
         }
 
-        // 7. Keywords
+        // 7. Keywords & VIP Group Whitelist
         item {
-            SettingsGlassGroup(title = "关键词规则") {
+            SettingsGlassGroup(title = "关键词与白名单") {
+                IconToggleRow(
+                    icon = Icons.Rounded.Shield,
+                    iconTint = glass.warmGold,
+                    title = "仅监听指定群（VIP 白名单）",
+                    subtitle = "开启后只响应下方重点群，其他群彻底静默",
+                    checked = settings.whitelistOnlyEnabled,
+                    onCheckedChange = { enabled ->
+                        onUpdateSettings { it.copy(whitelistOnlyEnabled = enabled) }
+                    }
+                )
+                if (settings.whitelistOnlyEnabled) {
+                    Spacer(Modifier.height(6.dp))
+                    KeywordChipsBlock(
+                        title = "重点群名（支持模糊包含）",
+                        keywords = settings.whitelistGroups,
+                        onEdit = { editingWhitelistGroups = true },
+                        onRemove = { target ->
+                            onUpdateSettings { it.copy(whitelistGroups = it.whitelistGroups - target) }
+                        }
+                    )
+                    if (settings.whitelistGroups.isEmpty()) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = "尚未添加重点群，请点「添加」输入群名关键字（如“公司大群”），否则暂不会触发提醒。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = glass.warmGold
+                        )
+                    }
+                }
+                GlassDivider()
                 KeywordChipsBlock(
                     title = "触发关键词",
                     keywords = settings.triggerKeywords,
@@ -1559,6 +1592,26 @@ private fun SettingsTab(
             onSave = { updated ->
                 onUpdateSettings { it.copy(ignoreKeywords = updated) }
                 editingIgnoreKeywords = false
+            }
+        )
+    }
+
+    if (editingWhitelistGroups) {
+        val recentGroups = remember(history) {
+            history.map { it.title.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .take(6)
+        }
+        KeywordEditDialog(
+            title = "编辑重点群白名单",
+            hint = "每行一个群名关键字（模糊包含即可，如输入“某某科技”即可匹配完整公司群名）",
+            initialKeywords = settings.whitelistGroups,
+            quickSuggestions = recentGroups,
+            onDismiss = { editingWhitelistGroups = false },
+            onSave = { updated ->
+                onUpdateSettings { it.copy(whitelistGroups = updated) }
+                editingWhitelistGroups = false
             }
         )
     }
@@ -1948,11 +2001,13 @@ private fun KeywordChipsBlock(
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun KeywordEditDialog(
     title: String,
     hint: String,
     initialKeywords: List<String>,
+    quickSuggestions: List<String> = emptyList(),
     onDismiss: () -> Unit,
     onSave: (List<String>) -> Unit
 ) {
@@ -1978,6 +2033,44 @@ private fun KeywordEditDialog(
                     minLines = 4,
                     maxLines = 8
                 )
+                if (quickSuggestions.isNotEmpty()) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(
+                        text = "最近收过红包的群（点击一键添加）：",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        quickSuggestions.forEach { groupName ->
+                            AssistChip(
+                                onClick = {
+                                    val existing = text.lines().map { it.trim() }.filter { it.isNotEmpty() }
+                                    if (groupName !in existing) {
+                                        text = (existing + groupName).joinToString("\n")
+                                    }
+                                },
+                                label = {
+                                    Text(
+                                        text = groupName,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Add,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(14.dp)
+                                    )
+                                }
+                            )
+                        }
+                    }
+                }
             }
         },
         confirmButton = {

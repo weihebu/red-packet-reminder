@@ -47,6 +47,15 @@ class NotificationMatcher(
             return MatchResult(false, reason = "empty_content")
         }
 
+        if (settings.whitelistOnlyEnabled) {
+            val activeWhitelist = settings.whitelistGroups
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+            if (activeWhitelist.isEmpty() || activeWhitelist.none { combined.contains(it, ignoreCase = true) }) {
+                return MatchResult(false, reason = "not_in_whitelist")
+            }
+        }
+
         val ignored = settings.ignoreKeywords
             .map { it.trim() }
             .filter { it.isNotEmpty() }

@@ -109,7 +109,17 @@ class ReminderAlertManager(context: Context) {
         val attachFullScreenIntent =
             settings.directJumpMode == DirectJumpMode.SMART_DIRECT && !isScreenUnlocked
 
-        if (settings.bannerEnabled || attachFullScreenIntent) {
+        val jumpedDirectly = handleDirectJump(
+            appName = appName,
+            title = title,
+            content = content,
+            settings = settings,
+            contentIntent = contentIntent,
+            isScreenUnlocked = isScreenUnlocked
+        )
+
+        // When screen-on direct jump already landed the user in chat, skip posting a duplicate banner notification.
+        if (attachFullScreenIntent || (settings.bannerEnabled && !jumpedDirectly)) {
             postHighPriorityNotification(
                 appName = appName,
                 title = title,
@@ -118,15 +128,6 @@ class ReminderAlertManager(context: Context) {
                 attachFullScreenIntent = attachFullScreenIntent
             )
         }
-
-        handleDirectJump(
-            appName = appName,
-            title = title,
-            content = content,
-            settings = settings,
-            contentIntent = contentIntent,
-            isScreenUnlocked = isScreenUnlocked
-        )
     }
 
     private fun handleDirectJump(
@@ -136,8 +137,8 @@ class ReminderAlertManager(context: Context) {
         settings: ReminderSettings,
         contentIntent: PendingIntent?,
         isScreenUnlocked: Boolean
-    ) {
-        when (settings.directJumpMode) {
+    ): Boolean {
+        return when (settings.directJumpMode) {
             DirectJumpMode.FLOATING_CAPSULE -> {
                 floatingCapsuleManager.show(
                     appName = appName,
@@ -146,16 +147,13 @@ class ReminderAlertManager(context: Context) {
                     contentIntent = contentIntent,
                     onStopFeedback = { stopAllFeedback() }
                 )
+                false
             }
             DirectJumpMode.SMART_DIRECT -> {
                 if (isScreenUnlocked) {
-                    val canAutoJump = contentIntent != null &&
-                        XiaomiPermissionHelper.isBackgroundStartAllowed(appContext)
-                    val jumped = if (canAutoJump && contentIntent != null) {
+                    val jumped = contentIntent != null &&
+                        XiaomiPermissionHelper.isBackgroundStartAllowed(appContext) &&
                         FloatingCapsuleManager.sendPendingIntentSafely(contentIntent)
-                    } else {
-                        false
-                    }
                     // If auto-jump wasn't possible (e.g. test button or background-start off), fall back to swipeable capsule
                     if (!jumped) {
                         floatingCapsuleManager.show(
@@ -166,8 +164,11 @@ class ReminderAlertManager(context: Context) {
                             onStopFeedback = { stopAllFeedback() }
                         )
                     }
+                    jumped
+                } else {
+                    // When screen is locked/off, setFullScreenIntent on the notification wakes & opens FullScreenAlertActivity
+                    false
                 }
-                // When screen is locked/off, setFullScreenIntent on the notification wakes & opens FullScreenAlertActivity
             }
         }
     }

@@ -111,4 +111,50 @@ class NotificationMatcherTest {
         assertEquals("duplicate_cooldown", duplicate.reason)
         assertTrue(afterCooldown.matched)
     }
+
+    @Test
+    fun enforcesVipGroupWhitelistWhenEnabled() {
+        val matcher = NotificationMatcher()
+        val settings = ReminderSettings(
+            whitelistOnlyEnabled = true,
+            whitelistGroups = listOf("某某科技", "核心部门群")
+        )
+
+        val companyHit = matcher.match(
+            IncomingNotification(
+                packageName = MonitoredApp.WECHAT.packageName,
+                title = "2027某某科技全体大群(386)",
+                content = "老板: [微信红包] 新年快乐",
+                currentHourOfDay = 20,
+                timestampMillis = 10_000L
+            ),
+            settings
+        )
+        val otherGroup = matcher.match(
+            IncomingNotification(
+                packageName = MonitoredApp.WECHAT.packageName,
+                title = "高中同学群",
+                content = "小王: [微信红包] 拼手气",
+                currentHourOfDay = 20,
+                timestampMillis = 15_000L
+            ),
+            settings
+        )
+        val emptyWhitelist = matcher.match(
+            IncomingNotification(
+                packageName = MonitoredApp.WECHAT.packageName,
+                title = "2027某某科技全体大群(386)",
+                content = "老板: [微信红包] 新年快乐",
+                currentHourOfDay = 20,
+                timestampMillis = 20_000L
+            ),
+            settings.copy(whitelistGroups = emptyList())
+        )
+
+        assertTrue(companyHit.matched)
+        assertFalse(otherGroup.matched)
+        assertEquals("not_in_whitelist", otherGroup.reason)
+        assertFalse(emptyWhitelist.matched)
+        assertEquals("not_in_whitelist", emptyWhitelist.reason)
+    }
 }
